@@ -79,6 +79,7 @@ public final class FireClient implements ClientModInitializer {
     private ProfileManager profileManager;
 
     private boolean customTitleScreenEnabled = true;
+    private boolean customSplashScreenEnabled = true;
     private DefaultMenuView defaultMenuView = DefaultMenuView.HUD_EDITOR;
     private boolean compactGrid = false;
     private Keybind menuKeybind = Keybind.ofKey(GLFW.GLFW_KEY_RIGHT_SHIFT);
@@ -236,6 +237,19 @@ public final class FireClient implements ClientModInitializer {
 
     public void setCustomTitleScreenEnabledSilent(boolean enabled) {
         this.customTitleScreenEnabled = enabled;
+    }
+
+    public boolean isCustomSplashScreenEnabled() {
+        return customSplashScreenEnabled;
+    }
+
+    public void setCustomSplashScreenEnabled(boolean enabled) {
+        this.customSplashScreenEnabled = enabled;
+        saveConfig();
+    }
+
+    public void setCustomSplashScreenEnabledSilent(boolean enabled) {
+        this.customSplashScreenEnabled = enabled;
     }
 
     public DefaultMenuView getDefaultMenuView() {

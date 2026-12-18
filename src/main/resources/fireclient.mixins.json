@@ -14,7 +14,8 @@
     "ParticleManagerMixin",
     "ItemStackMixin",
     "WeatherRenderingMixin",
-    "InactivityFpsLimiterMixin"
+    "InactivityFpsLimiterMixin",
+    "SplashOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 1

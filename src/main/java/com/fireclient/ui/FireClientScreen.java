@@ -960,6 +960,13 @@ public final class FireClientScreen extends Screen {
                 lang);
         curY += 7;
 
+        curY = renderSettingRowToggle(context, mouseX, mouseY, innerX, curY, innerW,
+                lang.tr("fireclient.ui.custom_splash_screen"),
+                fc.isCustomSplashScreenEnabled(),
+                () -> fc.setCustomSplashScreenEnabled(!fc.isCustomSplashScreenEnabled()),
+                lang);
+        curY += 7;
+
         curY = renderSettingRowAction(context, mouseX, mouseY, innerX, curY, innerW,
                 lang.tr("fireclient.ui.default_menu_view"),
                 lang.tr(fc.getDefaultMenuView().getTranslationKey()),

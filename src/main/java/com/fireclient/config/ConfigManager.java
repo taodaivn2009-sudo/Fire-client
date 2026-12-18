@@ -78,6 +78,10 @@ public final class ConfigManager {
                 client.setCustomTitleScreenEnabledSilent(root.get("customTitleScreen").getAsBoolean());
             }
 
+            if (root.has("customSplashScreen") && root.get("customSplashScreen").isJsonPrimitive()) {
+                client.setCustomSplashScreenEnabledSilent(root.get("customSplashScreen").getAsBoolean());
+            }
+
             if (root.has("defaultMenuView") && root.get("defaultMenuView").isJsonPrimitive()) {
                 client.setDefaultMenuViewSilent(FireClient.DefaultMenuView.fromId(root.get("defaultMenuView").getAsString()));
             }
@@ -167,6 +171,7 @@ public final class ConfigManager {
         JsonObject root = new JsonObject();
         root.addProperty("language", client.getLanguageManager().getMode().getId());
         root.addProperty("customTitleScreen", client.isCustomTitleScreenEnabled());
+        root.addProperty("customSplashScreen", client.isCustomSplashScreenEnabled());
         root.addProperty("defaultMenuView", client.getDefaultMenuView().getId());
         root.addProperty("compactGrid", client.isCompactGrid());
         if (client.getProfileManager() != null) {
