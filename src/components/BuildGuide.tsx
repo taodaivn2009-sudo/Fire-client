@@ -37,6 +37,11 @@ const MIXIN_ROWS = [
     target: 'InGameHud#renderCrosshair(DrawContext, RenderTickCounter)',
     role: 'Cancels only CROSSHAIR_TEXTURE, keeps vanilla Attack Indicator, supports F5 third-person',
   },
+  {
+    mixin: 'FireClient (Fabric API)',
+    target: 'HudRenderCallback.EVENT',
+    role: 'Renders draggable HUD modules (Toggle Sprint, Armor Status, Potion Effects, FPS) on live gameplay HUD',
+  },
 ];
 
 export const BuildGuide: React.FC = () => {
@@ -64,7 +69,7 @@ export const BuildGuide: React.FC = () => {
         </div>
         <div className="p-4">
           <div className="text-xs text-[#A0A0AA]">Repository Footprint</div>
-          <div className="font-mono text-lg font-semibold text-[#FF5500] mt-1 tabular-nums">
+          <div className="font-mono text-lg font-semibold text-[#E83B48] mt-1 tabular-nums">
             {MOD_FILES.length} files
           </div>
           <div className="text-xs text-[#72727E] mt-1 font-mono tabular-nums">
@@ -76,13 +81,13 @@ export const BuildGuide: React.FC = () => {
       {/* Mixin Architecture Table */}
       <div className="space-y-3">
         <h2 className="font-display text-lg font-semibold text-white">
-          Verified Minecraft 1.21.4 Mixin Hooks
+          Verified Minecraft 1.21.4 Mixin &amp; HUD Hooks
         </h2>
         <div className="border border-[#2A2A32] bg-[#121216] overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#2A2A32] bg-[#0E0E12] text-xs text-[#A0A0AA]">
-                <th className="py-2.5 px-4 font-medium">Mixin Class</th>
+                <th className="py-2.5 px-4 font-medium">Hook / Mixin</th>
                 <th className="py-2.5 px-4 font-medium">1.21.4 Yarn Target</th>
                 <th className="py-2.5 px-4 font-medium">Responsibility</th>
               </tr>
@@ -90,7 +95,7 @@ export const BuildGuide: React.FC = () => {
             <tbody className="divide-y divide-[#22222A] text-xs">
               {MIXIN_ROWS.map((row) => (
                 <tr key={row.mixin} className="hover:bg-[#18181F]">
-                  <td className="py-3 px-4 font-mono text-[#FF7A33] whitespace-nowrap">{row.mixin}</td>
+                  <td className="py-3 px-4 font-mono text-[#E83B48] whitespace-nowrap">{row.mixin}</td>
                   <td className="py-3 px-4 font-mono text-white whitespace-nowrap">{row.target}</td>
                   <td className="py-3 px-4 text-[#A0A0AA]">{row.role}</td>
                 </tr>
@@ -114,7 +119,7 @@ export const BuildGuide: React.FC = () => {
             <span className="font-mono text-white">-sources.jar</span> and{' '}
             <span className="font-mono text-white">-dev.jar</span>, and publishes{' '}
             <span className="font-mono text-white">fireclient-1.0.0.jar</span> under tag{' '}
-            <span className="font-mono text-[#FF5500]">build-&lt;run_number&gt;</span>.
+            <span className="font-mono text-[#E83B48]">build-&lt;run_number&gt;</span>.
           </p>
         </div>
 
@@ -124,7 +129,7 @@ export const BuildGuide: React.FC = () => {
           </h3>
           <div className="bg-[#0B0B0F] border border-[#22222A] p-3 font-mono text-xs text-[#E2E2EA] space-y-1">
             <div># Compile with Java 21 + Gradle 8.12+</div>
-            <div className="text-[#FF7A33]">gradle build</div>
+            <div className="text-[#E83B48]">gradle build</div>
             <div className="pt-2"># Playable output JAR</div>
             <div className="text-white">build/libs/fireclient-1.0.0.jar</div>
           </div>

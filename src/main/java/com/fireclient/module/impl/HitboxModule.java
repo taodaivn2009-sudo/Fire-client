@@ -2,6 +2,8 @@ package com.fireclient.module.impl;
 
 import com.fireclient.input.Keybind;
 import com.fireclient.module.Module;
+import com.fireclient.module.ModuleCategory;
+import com.fireclient.module.ModuleIcon;
 import com.fireclient.setting.BooleanSetting;
 import com.fireclient.setting.ColorSetting;
 import com.fireclient.setting.ModeSetting;
@@ -39,6 +41,8 @@ public final class HitboxModule extends Module {
                 "hitbox",
                 "fireclient.module.hitbox.name",
                 "fireclient.module.hitbox.desc",
+                ModuleCategory.PVP,
+                ModuleIcon.HITBOX,
                 Keybind.none(),
                 false
         );

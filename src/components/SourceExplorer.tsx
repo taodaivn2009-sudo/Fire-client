@@ -30,9 +30,9 @@ export const SourceExplorer: React.FC = () => {
   };
 
   const renderIcon = (category: ModFileEntry['category']) => {
-    if (category === 'workflow') return <Workflow className="w-3.5 h-3.5 text-[#FF5500] shrink-0" />;
+    if (category === 'workflow') return <Workflow className="w-3.5 h-3.5 text-[#E83B48] shrink-0" />;
     if (category === 'resources') return <FileJson className="w-3.5 h-3.5 text-[#A0A0AA] shrink-0" />;
-    if (category === 'java') return <FileCode2 className="w-3.5 h-3.5 text-[#FF7A33] shrink-0" />;
+    if (category === 'java') return <FileCode2 className="w-3.5 h-3.5 text-[#E83B48] shrink-0" />;
     return <FileText className="w-3.5 h-3.5 text-[#A0A0AA] shrink-0" />;
   };
 
@@ -50,7 +50,7 @@ export const SourceExplorer: React.FC = () => {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter mod files..."
-              className="w-full h-8 pl-8 pr-2.5 bg-[#14141A] border border-[#2A2A32] focus:border-[#FF5500] focus:outline-none text-xs text-white placeholder:text-[#72727E]"
+              className="w-full h-8 pl-8 pr-2.5 bg-[#14141A] border border-[#2A2A32] focus:border-[#D92B3A] focus:outline-none text-xs text-white placeholder:text-[#72727E]"
             />
           </div>
           <div className="flex items-center gap-1">
@@ -67,7 +67,7 @@ export const SourceExplorer: React.FC = () => {
                 onClick={() => setCategoryFilter(cat)}
                 className={`flex-1 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                   categoryFilter === cat
-                    ? 'bg-[#FF5500] text-white'
+                    ? 'bg-[#D92B3A] text-white'
                     : 'bg-[#14141A] text-[#A0A0AA] hover:text-white'
                 }`}
               >
@@ -90,7 +90,7 @@ export const SourceExplorer: React.FC = () => {
                   onClick={() => setSelectedPath(file.path)}
                   className={`w-full px-3 py-2 text-left flex items-center gap-2 text-xs transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-[#1E1918] text-white border-r-2 border-[#FF5500]'
+                      ? 'bg-[#1D1519] text-white border-r-2 border-[#D92B3A]'
                       : 'text-[#A0A0AA] hover:text-white hover:bg-[#16161D]'
                   }`}
                 >
@@ -116,9 +116,9 @@ export const SourceExplorer: React.FC = () => {
               </div>
               <button
                 onClick={handleCopy}
-                className="inline-flex items-center gap-1.5 px-3 h-7 text-xs bg-[#18181F] hover:bg-[#22222C] border border-[#2A2A32] hover:border-[#FF5500] text-white transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 h-7 text-xs bg-[#18181F] hover:bg-[#22222C] border border-[#2A2A32] hover:border-[#D92B3A] text-white transition-colors cursor-pointer shrink-0"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-[#FF5500]" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? <Check className="w-3.5 h-3.5 text-[#1E8242]" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Copied' : 'Copy File'}</span>
               </button>
             </div>

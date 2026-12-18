@@ -8,22 +8,32 @@ import net.minecraft.client.gui.widget.ClickableWidget;
 import net.minecraft.text.Text;
 
 /**
- * Reusable Lunar-style FireClient button widget with smooth hover transitions,
- * fire-accent border/underline glow, and crisp centered text.
+ * Reusable Feather-style FireClient button widget featuring smooth cool-slate hover sheen,
+ * vibrant crimson gradient primary CTA mode, and subtle danger/quit mode.
  */
 public final class FireButton extends ClickableWidget {
 
+    public enum Style {
+        DEFAULT,
+        CRIMSON,
+        SUBTLE_DANGER
+    }
+
     private final Runnable onPress;
-    private final boolean accent;
+    private final Style style;
     private float hoverProgress = 0.0f;
 
     public FireButton(int x, int y, int width, int height, Text message, Runnable onPress) {
-        this(x, y, width, height, message, false, onPress);
+        this(x, y, width, height, message, Style.DEFAULT, onPress);
     }
 
     public FireButton(int x, int y, int width, int height, Text message, boolean accent, Runnable onPress) {
+        this(x, y, width, height, message, accent ? Style.CRIMSON : Style.DEFAULT, onPress);
+    }
+
+    public FireButton(int x, int y, int width, int height, Text message, Style style, Runnable onPress) {
         super(x, y, width, height, message);
-        this.accent = accent;
+        this.style = style != null ? style : Style.DEFAULT;
         this.onPress = onPress;
     }
 
@@ -38,37 +48,29 @@ public final class FireButton extends ClickableWidget {
         int w = this.getWidth();
         int h = this.getHeight();
 
-        int baseBg = accent ? 0xE6221410 : FireTheme.BG_CARD;
-        int hoverBg = accent ? 0xF5381A10 : FireTheme.BG_CARD_HOVER;
-        int fillColor = FireTheme.lerpColor(baseBg, hoverBg, hoverProgress);
-
-        int baseBorder = accent ? FireTheme.FIRE_START : FireTheme.BORDER;
-        int hoverBorder = accent ? 0xFFFF7A33 : FireTheme.FIRE_START;
-        int borderColor = FireTheme.lerpColor(baseBorder, hoverBorder, hoverProgress);
-
-        FireTheme.drawPanel(context, x, y, w, h, fillColor, borderColor);
-
-        // Fire-accent bottom underline glow on hover (or subtly lit on accent buttons)
-        float underlineAlpha = accent ? (0.65f + 0.35f * hoverProgress) : hoverProgress;
-        if (underlineAlpha > 0.02f) {
-            int barWidth = accent
-                    ? w - 2
-                    : Math.max(2, Math.round((w - 2) * (0.35f + 0.65f * hoverProgress)));
-            int barX = x + (w - barWidth) / 2;
-            int barColor = FireTheme.withAlpha(
-                    FireTheme.lerpColor(FireTheme.FIRE_START, FireTheme.FIRE_END, 0.45f),
-                    Math.round(255 * underlineAlpha)
-            );
-            context.fill(barX, y + h - 2, barX + barWidth, y + h - 1, barColor);
+        if (style == Style.CRIMSON) {
+            int left = FireTheme.lerpColor(FireTheme.CRIMSON, FireTheme.CRIMSON_BRIGHT, hoverProgress);
+            int right = FireTheme.lerpColor(FireTheme.CRIMSON_DARK, FireTheme.CRIMSON, hoverProgress);
+            FireTheme.drawHorizontalGradient(context, x + 1, y + 1, w - 2, h - 2, left, right);
+            context.drawBorder(x, y, w, h, FireTheme.lerpColor(FireTheme.CRIMSON_BRIGHT, 0xFFFF6B76, hoverProgress));
+        } else if (style == Style.SUBTLE_DANGER) {
+            int fill = FireTheme.lerpColor(0xA8161114, 0xE63B161C, hoverProgress);
+            int border = FireTheme.lerpColor(0xFF3A2026, FireTheme.CRIMSON_BRIGHT, hoverProgress);
+            FireTheme.drawPanel(context, x, y, w, h, fill, border);
+        } else {
+            int fill = FireTheme.lerpColor(0xE013161E, 0xF5252D3F, hoverProgress);
+            int border = FireTheme.lerpColor(FireTheme.BORDER, 0xFF4B5875, hoverProgress);
+            FireTheme.drawPanel(context, x, y, w, h, fill, border);
         }
 
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null) {
             TextRenderer textRenderer = client.textRenderer;
+            int baseText = style == Style.SUBTLE_DANGER ? 0xFFE58C95 : 0xFFE8ECF5;
             int textColor = this.active
-                    ? FireTheme.lerpColor(accent ? 0xFFFFE7DB : 0xFFE6E6EE, FireTheme.TEXT_PRIMARY, hoverProgress)
+                    ? FireTheme.lerpColor(baseText, FireTheme.TEXT_PRIMARY, hoverProgress)
                     : FireTheme.TEXT_MUTED;
-            int textY = y + (h - textRenderer.fontHeight) / 2;
+            int textY = y + (h - textRenderer.fontHeight) / 2 + 1;
             context.drawCenteredTextWithShadow(textRenderer, this.getMessage(), x + w / 2, textY, textColor);
         }
     }

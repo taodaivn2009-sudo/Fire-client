@@ -49,7 +49,7 @@ export default function App() {
                 onClick={() => setActiveTab(id)}
                 className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
                   activeTab === id
-                    ? 'text-white border-[#FF5500]'
+                    ? 'text-white border-[#D92B3A]'
                     : 'text-[#A0A0AA] border-transparent hover:text-white'
                 }`}
               >
@@ -61,7 +61,7 @@ export default function App() {
           <button
             onClick={handleDownload}
             disabled={downloading}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#FF5500] to-[#FF2A00] hover:brightness-110 transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#D92B3A] to-[#B81F2D] hover:brightness-110 transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
             <Download className="w-3.5 h-3.5" />
             <span>{downloading ? 'Packaging...' : 'Download Mod ZIP'}</span>
@@ -77,8 +77,9 @@ export default function App() {
               FireClient Fabric Mod for Minecraft 1.21.4
             </h1>
             <p className="text-sm text-[#A0A0AA] leading-relaxed">
-              Complete client-side Java 21 repository with Lunar-style 2D UI, instant English and
-              Vietnamese switching, optical Zoom, visual-only Hitbox Combat, and Custom Crosshair.
+              Feather-inspired client-side Java 21 repository with draggable HUD Layout Editor,
+              searchable Mod Menu, EN/VI switching, Zoom, visual-only Hitbox Combat, Custom Crosshair,
+              Toggle Sprint, Armor Status, Potion Effects, and FPS Counter.
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs text-[#A0A0AA] font-mono tabular-nums shrink-0">

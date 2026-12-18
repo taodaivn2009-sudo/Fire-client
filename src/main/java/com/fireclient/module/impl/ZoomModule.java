@@ -2,6 +2,8 @@ package com.fireclient.module.impl;
 
 import com.fireclient.input.Keybind;
 import com.fireclient.module.Module;
+import com.fireclient.module.ModuleCategory;
+import com.fireclient.module.ModuleIcon;
 import com.fireclient.setting.BooleanSetting;
 import com.fireclient.setting.ModeSetting;
 import com.fireclient.setting.NumberSetting;
@@ -40,6 +42,8 @@ public final class ZoomModule extends Module {
                 "zoom",
                 "fireclient.module.zoom.name",
                 "fireclient.module.zoom.desc",
+                ModuleCategory.PVP,
+                ModuleIcon.ZOOM,
                 Keybind.ofKey(GLFW.GLFW_KEY_C),
                 true
         );

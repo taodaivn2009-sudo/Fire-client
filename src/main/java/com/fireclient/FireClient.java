@@ -3,13 +3,16 @@ package com.fireclient;
 import com.fireclient.config.ConfigManager;
 import com.fireclient.i18n.LanguageManager;
 import com.fireclient.input.Keybind;
+import com.fireclient.module.HudModule;
 import com.fireclient.module.Module;
 import com.fireclient.module.ModuleManager;
 import com.fireclient.module.impl.ZoomModule;
 import com.fireclient.ui.FireClientScreen;
+import com.fireclient.ui.FireHudEditorScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
@@ -19,6 +22,38 @@ import org.slf4j.LoggerFactory;
  * Main client-side entry point for FireClient (Minecraft 1.21.4, Fabric, Java 21).
  */
 public final class FireClient implements ClientModInitializer {
+
+    public enum DefaultMenuView {
+        HUD_EDITOR("hud_editor", "fireclient.ui.default_menu_view.hud_editor"),
+        MOD_MENU("mod_menu", "fireclient.ui.default_menu_view.mod_menu");
+
+        private final String id;
+        private final String translationKey;
+
+        DefaultMenuView(String id, String translationKey) {
+            this.id = id;
+            this.translationKey = translationKey;
+        }
+
+        public String getId() {
+            return id;
+        }
+
+        public String getTranslationKey() {
+            return translationKey;
+        }
+
+        public DefaultMenuView next() {
+            return this == HUD_EDITOR ? MOD_MENU : HUD_EDITOR;
+        }
+
+        public static DefaultMenuView fromId(String id) {
+            if ("mod_menu".equalsIgnoreCase(id)) {
+                return MOD_MENU;
+            }
+            return HUD_EDITOR;
+        }
+    }
 
     public static final String MOD_ID = "fireclient";
     public static final String MOD_NAME = "FireClient";
@@ -32,6 +67,8 @@ public final class FireClient implements ClientModInitializer {
     private ConfigManager configManager;
 
     private boolean customTitleScreenEnabled = true;
+    private DefaultMenuView defaultMenuView = DefaultMenuView.HUD_EDITOR;
+    private boolean compactGrid = false;
     private Keybind menuKeybind = Keybind.ofKey(GLFW.GLFW_KEY_RIGHT_SHIFT);
 
     @Override
@@ -58,6 +95,31 @@ public final class FireClient implements ClientModInitializer {
                 ZoomModule zoom = moduleManager.getModule(ZoomModule.class);
                 if (zoom != null) {
                     zoom.resetRuntimeState(client);
+                }
+            }
+        });
+
+        // Render all enabled draggable HUD modules cleanly on the 1.21.4 in-game HUD
+        HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
+            MinecraftClient client = MinecraftClient.getInstance();
+            if (client == null || client.player == null || client.world == null || client.options == null) {
+                return;
+            }
+            if (client.options.hudHidden) {
+                return;
+            }
+            if (client.getDebugHud() != null && client.getDebugHud().shouldShowDebugHud()) {
+                return;
+            }
+            // HUD Editor renders its own interactive draggable widget boxes
+            if (client.currentScreen instanceof FireHudEditorScreen) {
+                return;
+            }
+            if (moduleManager != null) {
+                for (HudModule hud : moduleManager.getHudModules()) {
+                    if (hud.isEnabled()) {
+                        hud.renderHud(drawContext, client, false);
+                    }
                 }
             }
         });
@@ -100,6 +162,32 @@ public final class FireClient implements ClientModInitializer {
         this.customTitleScreenEnabled = enabled;
     }
 
+    public DefaultMenuView getDefaultMenuView() {
+        return defaultMenuView;
+    }
+
+    public void setDefaultMenuView(DefaultMenuView view) {
+        this.defaultMenuView = view != null ? view : DefaultMenuView.HUD_EDITOR;
+        saveConfig();
+    }
+
+    public void setDefaultMenuViewSilent(DefaultMenuView view) {
+        this.defaultMenuView = view != null ? view : DefaultMenuView.HUD_EDITOR;
+    }
+
+    public boolean isCompactGrid() {
+        return compactGrid;
+    }
+
+    public void setCompactGrid(boolean compactGrid) {
+        this.compactGrid = compactGrid;
+        saveConfig();
+    }
+
+    public void setCompactGridSilent(boolean compactGrid) {
+        this.compactGrid = compactGrid;
+    }
+
     public Keybind getMenuKeybind() {
         return menuKeybind;
     }
@@ -113,16 +201,35 @@ public final class FireClient implements ClientModInitializer {
         this.menuKeybind = keybind != null ? keybind : Keybind.none();
     }
 
-    /**
-     * Handles keyboard press/release events from KeyboardMixin strictly when no GUI screen is open.
-     */
+    public void openDefaultMenu(MinecraftClient client) {
+        if (client == null) {
+            return;
+        }
+        if (client.world != null && defaultMenuView == DefaultMenuView.HUD_EDITOR) {
+            client.setScreen(new FireHudEditorScreen(null));
+        } else {
+            client.setScreen(new FireClientScreen(null));
+        }
+    }
+
+    public String getPlayerDisplayName() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.getSession() != null) {
+            String name = client.getSession().getUsername();
+            if (name != null && !name.isBlank()) {
+                return name;
+            }
+        }
+        return "Player";
+    }
+
     public void onKeyInput(int keyCode, int action) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.currentScreen != null) {
             return;
         }
         if (action == GLFW.GLFW_PRESS && menuKeybind.matchesKey(keyCode)) {
-            client.setScreen(new FireClientScreen(null));
+            openDefaultMenu(client);
             return;
         }
         if (client.player == null || client.world == null || moduleManager == null) {
@@ -139,17 +246,13 @@ public final class FireClient implements ClientModInitializer {
         }
     }
 
-    /**
-     * Handles mouse button press/release events (including Mouse 4/5) from MouseMixin
-     * strictly when no GUI screen is open.
-     */
     public void onMouseButtonInput(int button, int action) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.currentScreen != null) {
             return;
         }
         if (action == GLFW.GLFW_PRESS && menuKeybind.matchesMouse(button)) {
-            client.setScreen(new FireClientScreen(null));
+            openDefaultMenu(client);
             return;
         }
         if (client.player == null || client.world == null || moduleManager == null) {

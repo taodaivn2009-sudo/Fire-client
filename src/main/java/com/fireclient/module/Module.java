@@ -10,24 +10,40 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Base class for all client-side FireClient PvP modules.
+ * Base class for all client-side FireClient modules.
+ * Supports categories, 2D icons, favorites, custom keybinds, and typed settings
+ * so new modules integrate automatically into the Feather-style Mod Menu.
  */
 public abstract class Module {
 
     private final String id;
     private final String nameKey;
     private final String descriptionKey;
+    private final ModuleCategory category;
+    private final ModuleIcon icon;
     private final List<Setting<?>> settings = new ArrayList<>();
 
     private boolean enabled;
+    private boolean favorite;
     private Keybind keybind;
 
-    protected Module(String id, String nameKey, String descriptionKey, Keybind defaultKeybind, boolean defaultEnabled) {
+    protected Module(
+            String id,
+            String nameKey,
+            String descriptionKey,
+            ModuleCategory category,
+            ModuleIcon icon,
+            Keybind defaultKeybind,
+            boolean defaultEnabled
+    ) {
         this.id = id;
         this.nameKey = nameKey;
         this.descriptionKey = descriptionKey;
+        this.category = category != null ? category : ModuleCategory.MISC;
+        this.icon = icon != null ? icon : ModuleIcon.GENERIC;
         this.keybind = defaultKeybind != null ? defaultKeybind : Keybind.none();
         this.enabled = defaultEnabled;
+        this.favorite = false;
     }
 
     protected <S extends Setting<?>> S addSetting(S setting) {
@@ -45,6 +61,14 @@ public abstract class Module {
 
     public String getDescriptionKey() {
         return descriptionKey;
+    }
+
+    public ModuleCategory getCategory() {
+        return category;
+    }
+
+    public ModuleIcon getIcon() {
+        return icon;
     }
 
     public List<Setting<?>> getSettings() {
@@ -69,14 +93,28 @@ public abstract class Module {
         } else {
             onDisable();
         }
-        FireClient client = FireClient.getInstance();
-        if (client != null) {
-            client.saveConfig();
-        }
+        saveNow();
     }
 
     public void setEnabledSilent(boolean newState) {
         this.enabled = newState;
+    }
+
+    public boolean isFavorite() {
+        return favorite;
+    }
+
+    public void toggleFavorite() {
+        setFavorite(!favorite);
+    }
+
+    public void setFavorite(boolean favorite) {
+        this.favorite = favorite;
+        saveNow();
+    }
+
+    public void setFavoriteSilent(boolean favorite) {
+        this.favorite = favorite;
     }
 
     public Keybind getKeybind() {
@@ -85,10 +123,7 @@ public abstract class Module {
 
     public void setKeybind(Keybind newKeybind) {
         this.keybind = newKeybind != null ? newKeybind : Keybind.none();
-        FireClient client = FireClient.getInstance();
-        if (client != null) {
-            client.saveConfig();
-        }
+        saveNow();
     }
 
     public void setKeybindSilent(Keybind newKeybind) {
@@ -99,6 +134,10 @@ public abstract class Module {
         for (Setting<?> setting : settings) {
             setting.reset();
         }
+        saveNow();
+    }
+
+    protected void saveNow() {
         FireClient client = FireClient.getInstance();
         if (client != null) {
             client.saveConfig();
@@ -114,17 +153,10 @@ public abstract class Module {
     public void onTick(MinecraftClient client) {
     }
 
-    /**
-     * Called when this module's bound key or mouse button is pressed in-game.
-     * Default behavior toggles the module; modules with hold semantics override this.
-     */
     public void onKeyPress() {
         toggle();
     }
 
-    /**
-     * Called when this module's bound key or mouse button is released in-game.
-     */
     public void onKeyRelease() {
     }
 }
