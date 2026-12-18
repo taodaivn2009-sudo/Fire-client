@@ -75,6 +75,8 @@ interface PreviewState {
       keybind: string;
       target: 'players' | 'all';
       color: RgbaColor;
+      aimHighlight: boolean;
+      aimColor: RgbaColor;
       hideEyeLook: boolean;
       damageHighlight: boolean;
       damageColor: RgbaColor;
@@ -179,11 +181,13 @@ const DEFAULT_STATE: PreviewState = {
     hitbox: {
       enabled: true,
       keybind: 'NONE',
-      target: 'players',
+      target: 'all',
       color: { r: 255, g: 255, b: 255, a: 230 },
+      aimHighlight: true,
+      aimColor: { r: 255, g: 34, b: 34, a: 255 },
       hideEyeLook: true,
       damageHighlight: true,
-      damageColor: { r: 232, g: 59, b: 72, a: 255 },
+      damageColor: { r: 255, g: 42, b: 0, a: 255 },
     },
     crosshair: {
       enabled: true,
@@ -1442,6 +1446,27 @@ export const FireClientPreview: React.FC = () => {
                             }))
                           )}
                           {renderBooleanRow(
+                            tr('fireclient.setting.hitbox.aim_highlight'),
+                            state.modules.hitbox.aimHighlight,
+                            () =>
+                              setState((p) => ({
+                                ...p,
+                                modules: {
+                                  ...p.modules,
+                                  hitbox: { ...p.modules.hitbox, aimHighlight: !p.modules.hitbox.aimHighlight },
+                                },
+                              }))
+                          )}
+                          {renderRgbaSliders(
+                            tr('fireclient.setting.hitbox.aim_color'),
+                            state.modules.hitbox.aimColor,
+                            (next) =>
+                              setState((p) => ({
+                                ...p,
+                                modules: { ...p.modules, hitbox: { ...p.modules.hitbox, aimColor: next } },
+                              }))
+                          )}
+                          {renderBooleanRow(
                             tr('fireclient.setting.hitbox.hide_eye_look'),
                             state.modules.hitbox.hideEyeLook,
                             () =>
@@ -2172,7 +2197,9 @@ export const FireClientPreview: React.FC = () => {
                     style={{
                       outline: state.modules.hitbox.enabled
                         ? `2px solid ${rgbaCss(
-                            hudHurtSim && state.modules.hitbox.damageHighlight
+                            hudAimSim && state.modules.hitbox.aimHighlight
+                              ? state.modules.hitbox.aimColor
+                              : hudHurtSim && state.modules.hitbox.damageHighlight
                               ? state.modules.hitbox.damageColor
                               : state.modules.hitbox.color
                           )}`

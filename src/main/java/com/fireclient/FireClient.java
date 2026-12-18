@@ -6,6 +6,7 @@ import com.fireclient.input.Keybind;
 import com.fireclient.module.HudModule;
 import com.fireclient.module.Module;
 import com.fireclient.module.ModuleManager;
+import com.fireclient.module.impl.HitboxModule;
 import com.fireclient.module.impl.ZoomModule;
 import com.fireclient.ui.FireClientScreen;
 import com.fireclient.ui.FireHudEditorScreen;
@@ -13,6 +14,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
@@ -120,6 +122,16 @@ public final class FireClient implements ClientModInitializer {
                     if (hud.isEnabled()) {
                         hud.renderHud(drawContext, client, false);
                     }
+                }
+            }
+        });
+
+        // Render visual-only PvP hitboxes reliably across vanilla, Sodium, and Iris
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+            if (moduleManager != null) {
+                HitboxModule hitbox = moduleManager.getModule(HitboxModule.class);
+                if (hitbox != null && hitbox.isEnabled()) {
+                    hitbox.renderWorldHitboxes(context);
                 }
             }
         });

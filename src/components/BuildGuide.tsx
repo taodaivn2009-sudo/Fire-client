@@ -29,13 +29,18 @@ const MIXIN_ROWS = [
   },
   {
     mixin: 'EntityRenderDispatcherMixin',
-    target: 'EntityRenderDispatcher#render / renderHitbox',
-    role: 'Renders visual-only PvP hitboxes via VertexRendering independently of F3+B',
+    target: 'EntityRenderDispatcher#renderHitbox',
+    role: 'Suppresses duplicate vanilla F3+B boxes while FireClient custom hitboxes are active',
   },
   {
     mixin: 'InGameHudMixin',
     target: 'InGameHud#renderCrosshair(DrawContext, RenderTickCounter)',
     role: 'Cancels only CROSSHAIR_TEXTURE, keeps vanilla Attack Indicator, supports F5 third-person',
+  },
+  {
+    mixin: 'FireClient (Fabric API)',
+    target: 'WorldRenderEvents.AFTER_ENTITIES',
+    role: 'Renders visual-only PvP hitboxes reliably across vanilla/Sodium/Iris with red aim-in-reach highlight',
   },
   {
     mixin: 'FireClient (Fabric API)',

@@ -30,7 +30,7 @@ public abstract class GameMenuScreenMixin extends Screen {
             return;
         }
 
-        int maxBottomY = this.height / 4 + 120;
+        int maxBottomY = 0;
         for (Element child : this.children()) {
             if (child instanceof ClickableWidget widget) {
                 int bottom = widget.getY() + widget.getHeight();
@@ -39,11 +39,26 @@ public abstract class GameMenuScreenMixin extends Screen {
                 }
             }
         }
+        if (maxBottomY == 0) {
+            maxBottomY = this.height / 4 + 120;
+        }
 
-        int buttonWidth = 204;
         int buttonHeight = 20;
-        int buttonX = (this.width - buttonWidth) / 2;
-        int buttonY = Math.min(this.height - buttonHeight - 8, maxBottomY + 8);
+        int buttonWidth;
+        int buttonX;
+        int buttonY;
+
+        if (maxBottomY + 6 + buttonHeight <= this.height - 4) {
+            buttonWidth = Math.min(204, this.width - 24);
+            buttonX = (this.width - buttonWidth) / 2;
+            buttonY = maxBottomY + 6;
+        } else {
+            // High GUI scales (4/5): place cleanly at top-right so it never overlaps vanilla buttons
+            Text label = fc.getLanguageManager().text("fireclient.pause.settings");
+            buttonWidth = Math.min(136, Math.max(96, this.textRenderer.getWidth(label) + 18));
+            buttonX = Math.max(6, this.width - buttonWidth - 8);
+            buttonY = 8;
+        }
 
         this.addDrawableChild(new FireButton(
                 buttonX,

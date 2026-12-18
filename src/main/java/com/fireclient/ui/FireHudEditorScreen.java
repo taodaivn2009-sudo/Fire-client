@@ -17,8 +17,8 @@ import java.util.List;
 
 /**
  * Feather Client-style in-game HUD Layout Editor Hub.
- * Features centered emblem + FIRECLIENT SETTINGS button + quick icon toolbar,
- * surrounded by draggable HUD widget frames with cyan Gear & red Minus corner controls.
+ * Responsive across all Minecraft GUI scales with safe minimum widget bounds so
+ * corner Gear & Minus buttons never collide, and centered quick-action hub.
  */
 public final class FireHudEditorScreen extends Screen {
 
@@ -36,8 +36,23 @@ public final class FireHudEditorScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Subtle live-world tint so players can see exact HUD placement over gameplay
         context.fill(0, 0, this.width, this.height, 0x45080A10);
+    }
+
+    private int[] computeWidgetBox(HudModule hud, MinecraftClient mc) {
+        int rawW = hud.getScaledWidth(mc);
+        int rawH = hud.getScaledHeight(mc);
+        int boxW = Math.max(42, rawW);
+        int boxH = Math.max(24, rawH + (rawH < 24 ? 10 : 0));
+        int bx = hud.getHudPixelX(this.width, rawW);
+        int by = hud.getHudPixelY(this.height, rawH);
+        if (bx + boxW > this.width - 2) {
+            bx = Math.max(2, this.width - boxW - 2);
+        }
+        if (by + boxH > this.height - 2) {
+            by = Math.max(2, this.height - boxH - 2);
+        }
+        return new int[]{bx, by, boxW, boxH};
     }
 
     @Override
@@ -57,53 +72,55 @@ public final class FireHudEditorScreen extends Screen {
             if (!hud.isEnabled()) {
                 continue;
             }
-            int boxW = hud.getScaledWidth(mc);
-            int boxH = hud.getScaledHeight(mc);
-            int bx = hud.getHudPixelX(this.width, boxW);
-            int by = hud.getHudPixelY(this.height, boxH);
+            int[] box = computeWidgetBox(hud, mc);
+            int bx = box[0];
+            int by = box[1];
+            int boxW = box[2];
+            int boxH = box[3];
             boolean hovered = inside(mouseX, mouseY, bx, by, boxW, boxH) || draggingModule == hud;
 
-            // Render actual HUD widget content (with realistic preview if empty)
             hud.renderHud(context, mc, true);
 
-            // Overlay Feather-style edit bounding box
             int borderCol = draggingModule == hud
                     ? FireTheme.CRIMSON_BRIGHT
                     : (hovered ? FireTheme.TEXT_PRIMARY : FireTheme.HUD_EDIT_BORDER);
             context.fill(bx, by, bx + boxW, by + boxH, hovered ? 0x38202A3E : 0x22101520);
             context.drawBorder(bx - 1, by - 1, boxW + 2, boxH + 2, borderCol);
 
-            // Widget name tag above/below box
             String title = lang.tr(hud.getNameKey());
-            int labelY = by > 16 ? by - 11 : by + boxH + 3;
-            context.drawTextWithShadow(this.textRenderer, title, bx, labelY, hovered ? FireTheme.TEXT_PRIMARY : FireTheme.TEXT_SECONDARY);
+            int labelY = by > 14 ? by - 11 : by + boxH + 3;
+            context.drawTextWithShadow(this.textRenderer, title, bx, labelY,
+                    hovered ? FireTheme.TEXT_PRIMARY : FireTheme.TEXT_SECONDARY);
 
             // Corner quick controls (Cyan gear bottom-left, Red minus bottom-right)
-            int iconBtnSize = 12;
+            int iconBtnSize = 11;
             int gearX = bx + 2;
             int gearY = by + boxH - iconBtnSize - 2;
             int minusX = bx + boxW - iconBtnSize - 2;
             int minusY = gearY;
 
             boolean gearHover = inside(mouseX, mouseY, gearX, gearY, iconBtnSize, iconBtnSize);
-            FireTheme.drawPanel(context, gearX, gearY, iconBtnSize, iconBtnSize, gearHover ? 0xFF143540 : 0xDD0E131B, FireTheme.HUD_GEAR_CYAN);
-            context.fill(gearX + 4, gearY + 4, gearX + 8, gearY + 8, FireTheme.HUD_GEAR_CYAN);
+            FireTheme.drawPanel(context, gearX, gearY, iconBtnSize, iconBtnSize,
+                    gearHover ? 0xFF143540 : 0xDD0E131B, FireTheme.HUD_GEAR_CYAN);
+            context.fill(gearX + 4, gearY + 4, gearX + 7, gearY + 7, FireTheme.HUD_GEAR_CYAN);
 
             boolean minusHover = inside(mouseX, mouseY, minusX, minusY, iconBtnSize, iconBtnSize);
-            FireTheme.drawPanel(context, minusX, minusY, iconBtnSize, iconBtnSize, minusHover ? 0xFF47151C : 0xDD0E131B, FireTheme.HUD_REMOVE_RED);
+            FireTheme.drawPanel(context, minusX, minusY, iconBtnSize, iconBtnSize,
+                    minusHover ? 0xFF47151C : 0xDD0E131B, FireTheme.HUD_REMOVE_RED);
             FireTheme.drawMinusIcon(context, minusX + iconBtnSize / 2, minusY + iconBtnSize / 2, FireTheme.HUD_REMOVE_RED);
         }
 
-        // 2. Centered Feather-style Hub (Emblem + FIRECLIENT SETTINGS button + 5 quick icon buttons)
+        // 2. Centered Feather-style Hub (adapts to small GUI scales cleanly)
         int cx = this.width / 2;
         int cy = this.height / 2;
+        boolean compact = this.height < 230;
 
-        FireTheme.drawEmblem(context, cx, cy - 36, 13);
+        FireTheme.drawEmblem(context, cx, cy - (compact ? 26 : 34), compact ? 10 : 12);
 
-        int mainBtnW = 148;
-        int mainBtnH = 24;
+        int mainBtnW = Math.min(148, this.width - 36);
+        int mainBtnH = compact ? 20 : 24;
         int mainBtnX = cx - mainBtnW / 2;
-        int mainBtnY = cy - 12;
+        int mainBtnY = cy - (mainBtnH / 2);
         boolean mainHover = inside(mouseX, mouseY, mainBtnX, mainBtnY, mainBtnW, mainBtnH);
         FireTheme.drawPanel(
                 context,
@@ -116,7 +133,7 @@ public final class FireHudEditorScreen extends Screen {
         );
         context.drawCenteredTextWithShadow(
                 this.textRenderer,
-                lang.tr("fireclient.ui.hud_hub_title"),
+                this.textRenderer.trimToWidth(lang.tr("fireclient.ui.hud_hub_title"), mainBtnW - 10),
                 cx,
                 mainBtnY + (mainBtnH - this.textRenderer.fontHeight) / 2 + 1,
                 FireTheme.TEXT_PRIMARY
@@ -126,12 +143,12 @@ public final class FireHudEditorScreen extends Screen {
         ));
 
         // 5 square quick-action icon buttons underneath
-        int sq = 22;
-        int sqGap = 6;
+        int sq = compact ? 19 : 22;
+        int sqGap = compact ? 4 : 6;
         int count = 5;
         int rowW = count * sq + (count - 1) * sqGap;
         int rx = cx - rowW / 2;
-        int ry = mainBtnY + mainBtnH + 8;
+        int ry = mainBtnY + mainBtnH + (compact ? 6 : 8);
 
         for (int i = 0; i < count; i++) {
             int bx = rx + i * (sq + sqGap);
@@ -147,6 +164,7 @@ public final class FireHudEditorScreen extends Screen {
 
             int iconCx = bx + sq / 2;
             int iconCy = ry + sq / 2;
+            int txtY = ry + (sq - this.textRenderer.fontHeight) / 2 + 1;
             switch (i) {
                 case 0 -> {
                     FireTheme.drawGridIcon(context, iconCx, iconCy, FireTheme.TEXT_PRIMARY);
@@ -159,7 +177,7 @@ public final class FireHudEditorScreen extends Screen {
                             mc.setScreen(new FireClientScreen(parent, FireClientScreen.NavTab.SETTINGS, null))));
                 }
                 case 2 -> {
-                    context.drawCenteredTextWithShadow(this.textRenderer, lang.getModeLabel(), iconCx, ry + 7, FireTheme.TEXT_PRIMARY);
+                    context.drawCenteredTextWithShadow(this.textRenderer, lang.getModeLabel(), iconCx, txtY, FireTheme.TEXT_PRIMARY);
                     actionBoxes.add(new ActionBox(bx, ry, sq, sq, () -> {
                         fc.getLanguageManager().cycleMode();
                         fc.saveConfig();
@@ -170,7 +188,7 @@ public final class FireHudEditorScreen extends Screen {
                     actionBoxes.add(new ActionBox(bx, ry, sq, sq, () -> fc.getModuleManager().resetAllHudPositions()));
                 }
                 case 4 -> {
-                    context.drawCenteredTextWithShadow(this.textRenderer, "X", iconCx, ry + 7, FireTheme.TEXT_PRIMARY);
+                    context.drawCenteredTextWithShadow(this.textRenderer, "X", iconCx, txtY, FireTheme.TEXT_PRIMARY);
                     actionBoxes.add(new ActionBox(bx, ry, sq, sq, this::close));
                 }
                 default -> {
@@ -178,9 +196,9 @@ public final class FireHudEditorScreen extends Screen {
             }
         }
 
-        // Subtle helper hint at bottom
-        String hint = lang.tr("fireclient.ui.hud_drag_hint");
-        context.drawCenteredTextWithShadow(this.textRenderer, hint, cx, this.height - 18, FireTheme.TEXT_SECONDARY);
+        // Trimmed helper hint at bottom
+        String hint = this.textRenderer.trimToWidth(lang.tr("fireclient.ui.hud_drag_hint"), Math.max(100, this.width - 20));
+        context.drawCenteredTextWithShadow(this.textRenderer, hint, cx, this.height - 15, FireTheme.TEXT_SECONDARY);
 
         super.render(context, mouseX, mouseY, delta);
     }
@@ -213,12 +231,13 @@ public final class FireHudEditorScreen extends Screen {
             if (!hud.isEnabled()) {
                 continue;
             }
-            int boxW = hud.getScaledWidth(mc);
-            int boxH = hud.getScaledHeight(mc);
-            int bx = hud.getHudPixelX(this.width, boxW);
-            int by = hud.getHudPixelY(this.height, boxH);
+            int[] box = computeWidgetBox(hud, mc);
+            int bx = box[0];
+            int by = box[1];
+            int boxW = box[2];
+            int boxH = box[3];
 
-            int iconBtnSize = 12;
+            int iconBtnSize = 11;
             int gearX = bx + 2;
             int gearY = by + boxH - iconBtnSize - 2;
             int minusX = bx + boxW - iconBtnSize - 2;
@@ -236,8 +255,10 @@ public final class FireHudEditorScreen extends Screen {
             }
             if (inside(mouseX, mouseY, bx, by, boxW, boxH)) {
                 this.draggingModule = hud;
-                this.dragOffsetX = (int) Math.round(mouseX) - bx;
-                this.dragOffsetY = (int) Math.round(mouseY) - by;
+                int rawW = hud.getScaledWidth(mc);
+                int rawH = hud.getScaledHeight(mc);
+                this.dragOffsetX = (int) Math.round(mouseX) - hud.getHudPixelX(this.width, rawW);
+                this.dragOffsetY = (int) Math.round(mouseY) - hud.getHudPixelY(this.height, rawH);
                 return true;
             }
         }
