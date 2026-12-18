@@ -42,7 +42,7 @@ public final class ZoomModule extends Module {
                 "zoom",
                 "fireclient.module.zoom.name",
                 "fireclient.module.zoom.desc",
-                ModuleCategory.PVP,
+                ModuleCategory.VISUAL,
                 ModuleIcon.ZOOM,
                 Keybind.ofKey(GLFW.GLFW_KEY_C),
                 true

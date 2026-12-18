@@ -77,9 +77,10 @@ export default function App() {
               FireClient Fabric Mod for Minecraft 1.21.4
             </h1>
             <p className="text-sm text-[#A0A0AA] leading-relaxed">
-              Feather-inspired client-side Java 21 repository with draggable HUD Layout Editor,
-              searchable Mod Menu, EN/VI switching, Zoom, visual-only Hitbox Combat, Custom Crosshair,
-              Toggle Sprint, Armor Status, Potion Effects, FPS Counter, and Sodium-safe Performance (FPS Boost).
+              Complete client-side Java 21 Fabric PvP &amp; Survival client featuring 20+ modules (CPS,
+              Keystrokes, Combo, Armor, Potion, Crosshair, Hit Sound, Target HUD, Coordinates, Durability,
+              Auto Tool, Item Counter, FPS Boost, Dynamic FPS, Entity Culling, Particle Optimizer),
+              draggable HUD Editor, Dark/Light Theme Manager, and JSON Profiles.
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs text-[#A0A0AA] font-mono tabular-nums shrink-0">

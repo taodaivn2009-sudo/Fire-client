@@ -3,7 +3,7 @@ package com.fireclient.setting;
 import java.util.Locale;
 
 /**
- * Numeric slider setting with min, max, and step clamping.
+ * Numeric slider setting with min, max, step clamping, and optional unit suffix.
  */
 public final class NumberSetting extends Setting<Double> {
 
@@ -11,17 +11,23 @@ public final class NumberSetting extends Setting<Double> {
     private final double max;
     private final double step;
     private final boolean integerOnly;
+    private final String suffix;
 
     public NumberSetting(String key, String nameKey, double defaultValue, double min, double max, double step) {
-        this(key, nameKey, defaultValue, min, max, step, step >= 1.0 && Math.floor(step) == step);
+        this(key, nameKey, defaultValue, min, max, step, step >= 1.0 && Math.floor(step) == step, "");
     }
 
     public NumberSetting(String key, String nameKey, double defaultValue, double min, double max, double step, boolean integerOnly) {
+        this(key, nameKey, defaultValue, min, max, step, integerOnly, "");
+    }
+
+    public NumberSetting(String key, String nameKey, double defaultValue, double min, double max, double step, boolean integerOnly, String suffix) {
         super(key, nameKey, defaultValue);
-        this.min = min;
-        this.max = max;
+        this.min = Math.min(min, max);
+        this.max = Math.max(min, max);
         this.step = step > 0.0 ? step : 0.1;
         this.integerOnly = integerOnly;
+        this.suffix = suffix != null ? suffix : "";
         setValueSilent(defaultValue);
     }
 
@@ -39,6 +45,10 @@ public final class NumberSetting extends Setting<Double> {
 
     public boolean isIntegerOnly() {
         return integerOnly;
+    }
+
+    public String getSuffix() {
+        return suffix;
     }
 
     public int getIntValue() {
@@ -73,12 +83,14 @@ public final class NumberSetting extends Setting<Double> {
     }
 
     public String getFormattedValue() {
+        String base;
         if (integerOnly) {
-            return Integer.toString(getIntValue());
+            base = Integer.toString(getIntValue());
+        } else if (Math.abs(value - Math.rint(value)) < 0.001) {
+            base = String.format(Locale.ROOT, "%.1f", value);
+        } else {
+            base = String.format(Locale.ROOT, "%.2f", value).replaceAll("0$", "");
         }
-        if (Math.abs(value - Math.rint(value)) < 0.001) {
-            return String.format(Locale.ROOT, "%.1f", value);
-        }
-        return String.format(Locale.ROOT, "%.2f", value).replaceAll("0$", "");
+        return suffix.isEmpty() ? base : (base + suffix);
     }
 }

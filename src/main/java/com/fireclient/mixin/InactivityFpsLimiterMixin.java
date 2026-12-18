@@ -1,7 +1,7 @@
 package com.fireclient.mixin;
 
 import com.fireclient.FireClient;
-import com.fireclient.module.impl.PerformanceModule;
+import com.fireclient.module.impl.DynamicFpsModule;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.InactivityFpsLimiter;
 import org.spongepowered.asm.mixin.Mixin;
@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Hooks Minecraft 1.21.4's InactivityFpsLimiter#update() to apply a configurable
- * low FPS cap whenever the game window is unfocused, saving CPU/GPU power cleanly.
+ * Hooks Minecraft 1.21.4's InactivityFpsLimiter#update() to apply DynamicFpsModule's
+ * unfocused & minimized frame rate caps cleanly, restoring full FPS when focused.
  */
 @Mixin(InactivityFpsLimiter.class)
 public abstract class InactivityFpsLimiterMixin {
@@ -26,9 +26,9 @@ public abstract class InactivityFpsLimiterMixin {
         if (fc == null || fc.getModuleManager() == null) {
             return;
         }
-        PerformanceModule perf = fc.getModuleManager().getModule(PerformanceModule.class);
-        if (perf != null && perf.shouldLimitUnfocusedFps()) {
-            cir.setReturnValue(perf.getUnfocusedFpsCap());
+        DynamicFpsModule dynamicFps = fc.getModuleManager().getModule(DynamicFpsModule.class);
+        if (dynamicFps != null && dynamicFps.shouldLimitFps(client)) {
+            cir.setReturnValue(dynamicFps.resolveTargetFps(client));
         }
     }
 }

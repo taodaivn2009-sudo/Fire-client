@@ -49,7 +49,7 @@ public final class HitboxModule extends Module {
                 "hitbox",
                 "fireclient.module.hitbox.name",
                 "fireclient.module.hitbox.desc",
-                ModuleCategory.PVP,
+                ModuleCategory.COMBAT,
                 ModuleIcon.HITBOX,
                 Keybind.none(),
                 false

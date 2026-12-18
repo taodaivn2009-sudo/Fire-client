@@ -1,7 +1,7 @@
 package com.fireclient.mixin;
 
 import com.fireclient.FireClient;
-import com.fireclient.module.impl.PerformanceModule;
+import com.fireclient.module.impl.ParticleOptimizerModule;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleManager;
@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Sodium/Iris-compatible spawn-time particle culling for Minecraft 1.21.4.
- * Cancels particles before allocation/ticking without touching particle rendering loops.
+ * Wired to ParticleOptimizerModule so Low/Medium/High/Custom levels take effect cleanly.
  */
 @Mixin(ParticleManager.class)
 public abstract class ParticleManagerMixin {
@@ -40,8 +40,8 @@ public abstract class ParticleManagerMixin {
         if (fc == null || fc.getModuleManager() == null) {
             return;
         }
-        PerformanceModule perf = fc.getModuleManager().getModule(PerformanceModule.class);
-        if (perf != null && perf.shouldCancelParticleSpawn(x, y, z)) {
+        ParticleOptimizerModule optimizer = fc.getModuleManager().getModule(ParticleOptimizerModule.class);
+        if (optimizer != null && optimizer.shouldCancelParticleSpawn(x, y, z)) {
             cir.setReturnValue(null);
         }
     }
@@ -56,8 +56,8 @@ public abstract class ParticleManagerMixin {
         if (fc == null || fc.getModuleManager() == null) {
             return;
         }
-        PerformanceModule perf = fc.getModuleManager().getModule(PerformanceModule.class);
-        if (perf != null && perf.shouldCancelBlockBreakParticle(pos)) {
+        ParticleOptimizerModule optimizer = fc.getModuleManager().getModule(ParticleOptimizerModule.class);
+        if (optimizer != null && optimizer.shouldCancelBlockBreakParticle(pos)) {
             ci.cancel();
         }
     }
@@ -72,8 +72,8 @@ public abstract class ParticleManagerMixin {
         if (fc == null || fc.getModuleManager() == null) {
             return;
         }
-        PerformanceModule perf = fc.getModuleManager().getModule(PerformanceModule.class);
-        if (perf != null && perf.shouldCancelBlockBreakParticle(pos)) {
+        ParticleOptimizerModule optimizer = fc.getModuleManager().getModule(ParticleOptimizerModule.class);
+        if (optimizer != null && optimizer.shouldCancelBlockBreakParticle(pos)) {
             ci.cancel();
         }
     }

@@ -14,11 +14,12 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Feather Client-style in-game HUD Layout Editor Hub.
- * Responsive across all Minecraft GUI scales with safe minimum widget bounds so
- * corner Gear & Minus buttons never collide, and centered quick-action hub.
+ * Supports drag-drop positioning, mouse-wheel widget scaling, per-widget quick settings/hide,
+ * live X/Y & scale readout while dragging, and one-click Reset Layout.
  */
 public final class FireHudEditorScreen extends Screen {
 
@@ -36,7 +37,7 @@ public final class FireHudEditorScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, this.width, this.height, 0x45080A10);
+        context.fill(0, 0, this.width, this.height, FireTheme.isDark() ? 0x45080A10 : 0x45CBD5E1);
     }
 
     private int[] computeWidgetBox(HudModule hud, MinecraftClient mc) {
@@ -82,15 +83,18 @@ public final class FireHudEditorScreen extends Screen {
             hud.renderHud(context, mc, true);
 
             int borderCol = draggingModule == hud
-                    ? FireTheme.CRIMSON_BRIGHT
-                    : (hovered ? FireTheme.TEXT_PRIMARY : FireTheme.HUD_EDIT_BORDER);
+                    ? FireTheme.accentBright()
+                    : (hovered ? FireTheme.textPrimary() : FireTheme.HUD_EDIT_BORDER);
             context.fill(bx, by, bx + boxW, by + boxH, hovered ? 0x38202A3E : 0x22101520);
             context.drawBorder(bx - 1, by - 1, boxW + 2, boxH + 2, borderCol);
 
             String title = lang.tr(hud.getNameKey());
+            if (hovered) {
+                title = title + String.format(Locale.ROOT, " (%.1fx | %d,%d)", hud.getHudScale(), bx, by);
+            }
             int labelY = by > 14 ? by - 11 : by + boxH + 3;
             context.drawTextWithShadow(this.textRenderer, title, bx, labelY,
-                    hovered ? FireTheme.TEXT_PRIMARY : FireTheme.TEXT_SECONDARY);
+                    hovered ? FireTheme.textPrimary() : FireTheme.textSecondary());
 
             // Corner quick controls (Cyan gear bottom-left, Red minus bottom-right)
             int iconBtnSize = 11;
@@ -110,7 +114,7 @@ public final class FireHudEditorScreen extends Screen {
             FireTheme.drawMinusIcon(context, minusX + iconBtnSize / 2, minusY + iconBtnSize / 2, FireTheme.HUD_REMOVE_RED);
         }
 
-        // 2. Centered Feather-style Hub (adapts to small GUI scales cleanly)
+        // 2. Centered Feather-style Hub
         int cx = this.width / 2;
         int cy = this.height / 2;
         boolean compact = this.height < 230;
@@ -128,24 +132,23 @@ public final class FireHudEditorScreen extends Screen {
                 mainBtnY,
                 mainBtnW,
                 mainBtnH,
-                mainHover ? FireTheme.CRIMSON : 0xF012151D,
-                mainHover ? FireTheme.CRIMSON_BRIGHT : FireTheme.BORDER_HOVER
+                mainHover ? FireTheme.accent() : FireTheme.bgPanel(),
+                mainHover ? FireTheme.accentBright() : FireTheme.borderHover()
         );
         context.drawCenteredTextWithShadow(
                 this.textRenderer,
                 this.textRenderer.trimToWidth(lang.tr("fireclient.ui.hud_hub_title"), mainBtnW - 10),
                 cx,
                 mainBtnY + (mainBtnH - this.textRenderer.fontHeight) / 2 + 1,
-                FireTheme.TEXT_PRIMARY
+                mainHover ? 0xFFFFFFFF : FireTheme.textPrimary()
         );
         actionBoxes.add(new ActionBox(mainBtnX, mainBtnY, mainBtnW, mainBtnH, () ->
                 mc.setScreen(new FireClientScreen(parent, FireClientScreen.NavTab.MODS, null))
         ));
 
-        // 5 square quick-action icon buttons underneath
         int sq = compact ? 19 : 22;
         int sqGap = compact ? 4 : 6;
-        int count = 5;
+        int count = 6;
         int rowW = count * sq + (count - 1) * sqGap;
         int rx = cx - rowW / 2;
         int ry = mainBtnY + mainBtnH + (compact ? 6 : 8);
@@ -153,42 +156,48 @@ public final class FireHudEditorScreen extends Screen {
         for (int i = 0; i < count; i++) {
             int bx = rx + i * (sq + sqGap);
             boolean hov = inside(mouseX, mouseY, bx, ry, sq, sq);
-            boolean isClose = i == 4;
+            boolean isClose = i == 5;
             int fill = hov
-                    ? (isClose ? FireTheme.CRIMSON : FireTheme.BG_CARD_HOVER)
-                    : 0xEE12151D;
+                    ? (isClose ? FireTheme.accent() : FireTheme.bgCardHover())
+                    : FireTheme.bgPanel();
             int border = hov
-                    ? (isClose ? FireTheme.CRIMSON_BRIGHT : FireTheme.CRIMSON)
-                    : FireTheme.BORDER;
+                    ? (isClose ? FireTheme.accentBright() : FireTheme.accent())
+                    : FireTheme.border();
             FireTheme.drawPanel(context, bx, ry, sq, sq, fill, border);
 
             int iconCx = bx + sq / 2;
             int iconCy = ry + sq / 2;
             int txtY = ry + (sq - this.textRenderer.fontHeight) / 2 + 1;
+            int iconCol = (hov && isClose) ? 0xFFFFFFFF : FireTheme.textPrimary();
             switch (i) {
                 case 0 -> {
-                    FireTheme.drawGridIcon(context, iconCx, iconCy, FireTheme.TEXT_PRIMARY);
+                    FireTheme.drawGridIcon(context, iconCx, iconCy, iconCol);
                     actionBoxes.add(new ActionBox(bx, ry, sq, sq, () ->
                             mc.setScreen(new FireClientScreen(parent, FireClientScreen.NavTab.MODS, null))));
                 }
                 case 1 -> {
-                    FireTheme.drawGearIcon(context, iconCx, iconCy, FireTheme.TEXT_PRIMARY);
+                    FireTheme.drawPaletteIcon(context, iconCx, iconCy, iconCol);
                     actionBoxes.add(new ActionBox(bx, ry, sq, sq, () ->
-                            mc.setScreen(new FireClientScreen(parent, FireClientScreen.NavTab.SETTINGS, null))));
+                            mc.setScreen(new FireClientScreen(parent, FireClientScreen.NavTab.THEME, null))));
                 }
                 case 2 -> {
-                    context.drawCenteredTextWithShadow(this.textRenderer, lang.getModeLabel(), iconCx, txtY, FireTheme.TEXT_PRIMARY);
+                    FireTheme.drawProfilesIcon(context, iconCx, iconCy, iconCol);
+                    actionBoxes.add(new ActionBox(bx, ry, sq, sq, () ->
+                            mc.setScreen(new FireClientScreen(parent, FireClientScreen.NavTab.PROFILES, null))));
+                }
+                case 3 -> {
+                    context.drawCenteredTextWithShadow(this.textRenderer, lang.getModeLabel(), iconCx, txtY, iconCol);
                     actionBoxes.add(new ActionBox(bx, ry, sq, sq, () -> {
                         fc.getLanguageManager().cycleMode();
                         fc.saveConfig();
                     }));
                 }
-                case 3 -> {
-                    FireTheme.drawResetIcon(context, iconCx, iconCy, FireTheme.TEXT_PRIMARY);
+                case 4 -> {
+                    FireTheme.drawResetIcon(context, iconCx, iconCy, iconCol);
                     actionBoxes.add(new ActionBox(bx, ry, sq, sq, () -> fc.getModuleManager().resetAllHudPositions()));
                 }
-                case 4 -> {
-                    context.drawCenteredTextWithShadow(this.textRenderer, "X", iconCx, txtY, FireTheme.TEXT_PRIMARY);
+                case 5 -> {
+                    context.drawCenteredTextWithShadow(this.textRenderer, "X", iconCx, txtY, iconCol);
                     actionBoxes.add(new ActionBox(bx, ry, sq, sq, this::close));
                 }
                 default -> {
@@ -196,11 +205,31 @@ public final class FireHudEditorScreen extends Screen {
             }
         }
 
-        // Trimmed helper hint at bottom
         String hint = this.textRenderer.trimToWidth(lang.tr("fireclient.ui.hud_drag_hint"), Math.max(100, this.width - 20));
-        context.drawCenteredTextWithShadow(this.textRenderer, hint, cx, this.height - 15, FireTheme.TEXT_SECONDARY);
+        context.drawCenteredTextWithShadow(this.textRenderer, hint, cx, this.height - 15, FireTheme.textSecondary());
 
         super.render(context, mouseX, mouseY, delta);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        MinecraftClient mc = this.client;
+        FireClient fc = FireClient.getInstance();
+        if (mc != null && fc != null && verticalAmount != 0.0) {
+            List<HudModule> huds = fc.getModuleManager().getHudModules();
+            for (int i = huds.size() - 1; i >= 0; i--) {
+                HudModule hud = huds.get(i);
+                if (!hud.isEnabled()) {
+                    continue;
+                }
+                int[] box = computeWidgetBox(hud, mc);
+                if (inside(mouseX, mouseY, box[0], box[1], box[2], box[3])) {
+                    hud.adjustHudScale(verticalAmount > 0 ? 0.1 : -0.1);
+                    return true;
+                }
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
@@ -209,7 +238,6 @@ public final class FireHudEditorScreen extends Screen {
             return super.mouseClicked(mouseX, mouseY, button);
         }
 
-        // Check center hub buttons first
         for (ActionBox box : actionBoxes) {
             if (inside(mouseX, mouseY, box.x, box.y, box.w, box.h)) {
                 playClick();
@@ -224,7 +252,6 @@ public final class FireHudEditorScreen extends Screen {
             return false;
         }
 
-        // Check HUD widgets in reverse order (top-most first)
         List<HudModule> huds = fc.getModuleManager().getHudModules();
         for (int i = huds.size() - 1; i >= 0; i--) {
             HudModule hud = huds.get(i);

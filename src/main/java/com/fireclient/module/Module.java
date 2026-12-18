@@ -11,8 +11,8 @@ import java.util.List;
 
 /**
  * Base class for all client-side FireClient modules.
- * Supports categories, 2D icons, favorites, custom keybinds, and typed settings
- * so new modules integrate automatically into the Feather-style Mod Menu.
+ * Supports categories, 2D vector icons, favorites, custom keybinds, lifecycle hooks,
+ * and typed settings so modules integrate cleanly into the Mod Menu & ConfigManager.
  */
 public abstract class Module {
 
@@ -39,7 +39,7 @@ public abstract class Module {
         this.id = id;
         this.nameKey = nameKey;
         this.descriptionKey = descriptionKey;
-        this.category = category != null ? category : ModuleCategory.MISC;
+        this.category = category != null ? category : ModuleCategory.VISUAL;
         this.icon = icon != null ? icon : ModuleIcon.GENERIC;
         this.keybind = defaultKeybind != null ? defaultKeybind : Keybind.none();
         this.enabled = defaultEnabled;
@@ -142,6 +142,12 @@ public abstract class Module {
         if (client != null) {
             client.saveConfig();
         }
+    }
+
+    public void onInit(FireClient client) {
+    }
+
+    public void onShutdown(MinecraftClient client) {
     }
 
     public void onEnable() {

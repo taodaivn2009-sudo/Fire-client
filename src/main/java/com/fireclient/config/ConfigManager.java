@@ -10,6 +10,7 @@ import com.fireclient.setting.ColorSetting;
 import com.fireclient.setting.ModeSetting;
 import com.fireclient.setting.NumberSetting;
 import com.fireclient.setting.Setting;
+import com.fireclient.theme.ThemeManager;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -26,14 +27,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Persists all FireClient preferences, language settings, default menu view,
+ * Persists all FireClient preferences, theme settings, active profile, language,
  * module states, favorites, custom keybinds, HUD positions, and module settings
  * to config/fireclient.json using UTF-8 Gson.
  */
 public final class ConfigManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("FireClient-Config");
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    public static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     private final Path configPath;
     private boolean loading = false;
@@ -50,14 +51,23 @@ public final class ConfigManager {
         if (client == null || !Files.exists(configPath)) {
             return;
         }
-        loading = true;
         try (BufferedReader reader = Files.newBufferedReader(configPath, StandardCharsets.UTF_8)) {
             JsonElement parsed = JsonParser.parseReader(reader);
             if (!parsed.isJsonObject()) {
                 return;
             }
-            JsonObject root = parsed.getAsJsonObject();
+            applyState(client, parsed.getAsJsonObject());
+        } catch (Exception e) {
+            LOGGER.error("Failed to load FireClient configuration from {}", configPath, e);
+        }
+    }
 
+    public void applyState(FireClient client, JsonObject root) {
+        if (client == null || root == null) {
+            return;
+        }
+        loading = true;
+        try {
             if (root.has("language") && root.get("language").isJsonPrimitive()) {
                 client.getLanguageManager().setMode(
                         LanguageManager.LanguageMode.fromId(root.get("language").getAsString())
@@ -76,8 +86,29 @@ public final class ConfigManager {
                 client.setCompactGridSilent(root.get("compactGrid").getAsBoolean());
             }
 
+            if (root.has("activeProfile") && root.get("activeProfile").isJsonPrimitive() && client.getProfileManager() != null) {
+                client.getProfileManager().setActiveProfileSilent(root.get("activeProfile").getAsString());
+            }
+
             if (root.has("menuKeybind") && root.get("menuKeybind").isJsonObject()) {
                 client.setMenuKeybindSilent(readKeybind(root.getAsJsonObject("menuKeybind")));
+            }
+
+            if (root.has("theme") && root.get("theme").isJsonObject() && client.getThemeManager() != null) {
+                JsonObject themeObj = root.getAsJsonObject("theme");
+                ThemeManager tm = client.getThemeManager();
+                if (themeObj.has("mode") && themeObj.get("mode").isJsonPrimitive()) {
+                    tm.setModeSilent(ThemeManager.ThemeMode.fromId(themeObj.get("mode").getAsString()));
+                }
+                if (themeObj.has("accentRgb") && themeObj.get("accentRgb").isJsonPrimitive()) {
+                    tm.setAccentRgbSilent(themeObj.get("accentRgb").getAsInt());
+                }
+                if (themeObj.has("panelOpacity") && themeObj.get("panelOpacity").isJsonPrimitive()) {
+                    tm.setPanelOpacitySilent(themeObj.get("panelOpacity").getAsFloat());
+                }
+                if (themeObj.has("cornerStyle") && themeObj.get("cornerStyle").isJsonPrimitive()) {
+                    tm.setCornerStyleSilent(ThemeManager.CornerStyle.fromId(themeObj.get("cornerStyle").getAsString()));
+                }
             }
 
             if (root.has("modules") && root.get("modules").isJsonObject()) {
@@ -127,11 +158,68 @@ public final class ConfigManager {
                     }
                 }
             }
-        } catch (Exception e) {
-            LOGGER.error("Failed to load FireClient configuration from {}", configPath, e);
         } finally {
             loading = false;
         }
+    }
+
+    public JsonObject serializeState(FireClient client) {
+        JsonObject root = new JsonObject();
+        root.addProperty("language", client.getLanguageManager().getMode().getId());
+        root.addProperty("customTitleScreen", client.isCustomTitleScreenEnabled());
+        root.addProperty("defaultMenuView", client.getDefaultMenuView().getId());
+        root.addProperty("compactGrid", client.isCompactGrid());
+        if (client.getProfileManager() != null) {
+            root.addProperty("activeProfile", client.getProfileManager().getActiveProfile());
+        }
+        root.add("menuKeybind", writeKeybind(client.getMenuKeybind()));
+
+        if (client.getThemeManager() != null) {
+            ThemeManager tm = client.getThemeManager();
+            JsonObject themeObj = new JsonObject();
+            themeObj.addProperty("mode", tm.getMode().getId());
+            themeObj.addProperty("accentRgb", tm.getAccentRgb());
+            themeObj.addProperty("panelOpacity", tm.getPanelOpacity());
+            themeObj.addProperty("cornerStyle", tm.getCornerStyle().getId());
+            root.add("theme", themeObj);
+        }
+
+        JsonObject modulesObj = new JsonObject();
+        for (Module module : client.getModuleManager().getModules()) {
+            JsonObject modObj = new JsonObject();
+            modObj.addProperty("enabled", module.isEnabled());
+            modObj.addProperty("favorite", module.isFavorite());
+            modObj.add("keybind", writeKeybind(module.getKeybind()));
+
+            if (module instanceof HudModule hudModule) {
+                JsonObject hudObj = new JsonObject();
+                hudObj.addProperty("x", Math.round(hudModule.getHudXRatio() * 10000.0) / 10000.0);
+                hudObj.addProperty("y", Math.round(hudModule.getHudYRatio() * 10000.0) / 10000.0);
+                modObj.add("hud", hudObj);
+            }
+
+            JsonObject settingsObj = new JsonObject();
+            for (Setting<?> setting : module.getSettings()) {
+                if (setting instanceof BooleanSetting boolSetting) {
+                    settingsObj.addProperty(setting.getKey(), boolSetting.getValue());
+                } else if (setting instanceof NumberSetting numSetting) {
+                    settingsObj.addProperty(setting.getKey(), numSetting.getValue());
+                } else if (setting instanceof ModeSetting modeSetting) {
+                    settingsObj.addProperty(setting.getKey(), modeSetting.getValue());
+                } else if (setting instanceof ColorSetting colorSetting) {
+                    JsonObject colorObj = new JsonObject();
+                    colorObj.addProperty("r", colorSetting.getRed());
+                    colorObj.addProperty("g", colorSetting.getGreen());
+                    colorObj.addProperty("b", colorSetting.getBlue());
+                    colorObj.addProperty("a", colorSetting.getAlpha());
+                    settingsObj.add(setting.getKey(), colorObj);
+                }
+            }
+            modObj.add("settings", settingsObj);
+            modulesObj.add(module.getId(), modObj);
+        }
+        root.add("modules", modulesObj);
+        return root;
     }
 
     public void save(FireClient client) {
@@ -143,50 +231,7 @@ public final class ConfigManager {
             if (parent != null) {
                 Files.createDirectories(parent);
             }
-
-            JsonObject root = new JsonObject();
-            root.addProperty("language", client.getLanguageManager().getMode().getId());
-            root.addProperty("customTitleScreen", client.isCustomTitleScreenEnabled());
-            root.addProperty("defaultMenuView", client.getDefaultMenuView().getId());
-            root.addProperty("compactGrid", client.isCompactGrid());
-            root.add("menuKeybind", writeKeybind(client.getMenuKeybind()));
-
-            JsonObject modulesObj = new JsonObject();
-            for (Module module : client.getModuleManager().getModules()) {
-                JsonObject modObj = new JsonObject();
-                modObj.addProperty("enabled", module.isEnabled());
-                modObj.addProperty("favorite", module.isFavorite());
-                modObj.add("keybind", writeKeybind(module.getKeybind()));
-
-                if (module instanceof HudModule hudModule) {
-                    JsonObject hudObj = new JsonObject();
-                    hudObj.addProperty("x", Math.round(hudModule.getHudXRatio() * 10000.0) / 10000.0);
-                    hudObj.addProperty("y", Math.round(hudModule.getHudYRatio() * 10000.0) / 10000.0);
-                    modObj.add("hud", hudObj);
-                }
-
-                JsonObject settingsObj = new JsonObject();
-                for (Setting<?> setting : module.getSettings()) {
-                    if (setting instanceof BooleanSetting boolSetting) {
-                        settingsObj.addProperty(setting.getKey(), boolSetting.getValue());
-                    } else if (setting instanceof NumberSetting numSetting) {
-                        settingsObj.addProperty(setting.getKey(), numSetting.getValue());
-                    } else if (setting instanceof ModeSetting modeSetting) {
-                        settingsObj.addProperty(setting.getKey(), modeSetting.getValue());
-                    } else if (setting instanceof ColorSetting colorSetting) {
-                        JsonObject colorObj = new JsonObject();
-                        colorObj.addProperty("r", colorSetting.getRed());
-                        colorObj.addProperty("g", colorSetting.getGreen());
-                        colorObj.addProperty("b", colorSetting.getBlue());
-                        colorObj.addProperty("a", colorSetting.getAlpha());
-                        settingsObj.add(setting.getKey(), colorObj);
-                    }
-                }
-                modObj.add("settings", settingsObj);
-                modulesObj.add(module.getId(), modObj);
-            }
-            root.add("modules", modulesObj);
-
+            JsonObject root = serializeState(client);
             try (BufferedWriter writer = Files.newBufferedWriter(configPath, StandardCharsets.UTF_8)) {
                 GSON.toJson(root, writer);
             }

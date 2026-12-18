@@ -1,8 +1,10 @@
 package com.fireclient.mixin;
 
 import com.fireclient.FireClient;
+import com.fireclient.module.impl.EntityCullingModule;
 import com.fireclient.module.impl.HitboxModule;
 import com.fireclient.module.impl.PerformanceModule;
+import net.minecraft.client.render.Frustum;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
@@ -14,11 +16,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Hooks Minecraft 1.21.4 EntityRenderDispatcher:
+ * Hooks Minecraft 1.21.4 EntityRenderDispatcher safely (ZERO @Overwrite, Sodium/Iris compatible):
  * 1. Suppresses duplicate vanilla F3+B hitboxes while HitboxModule is active.
  * 2. Cancels entity shadow rendering cleanly when PerformanceModule's Hide Entity Shadows is enabled.
+ * 3. Skips rendering occluded entities when EntityCullingModule is enabled.
  */
 @Mixin(EntityRenderDispatcher.class)
 public abstract class EntityRenderDispatcherMixin {
@@ -72,6 +76,30 @@ public abstract class EntityRenderDispatcherMixin {
         PerformanceModule perf = fc.getModuleManager().getModule(PerformanceModule.class);
         if (perf != null && perf.shouldHideEntityShadows()) {
             ci.cancel();
+        }
+    }
+
+    @Inject(
+            method = "shouldRender(Lnet/minecraft/entity/Entity;Lnet/minecraft/client/render/Frustum;DDD)Z",
+            at = @At("HEAD"),
+            cancellable = true,
+            require = 0
+    )
+    private void fireclient$cullOccludedEntity(
+            Entity entity,
+            Frustum frustum,
+            double x,
+            double y,
+            double z,
+            CallbackInfoReturnable<Boolean> cir
+    ) {
+        FireClient fc = FireClient.getInstance();
+        if (fc == null || fc.getModuleManager() == null) {
+            return;
+        }
+        EntityCullingModule culling = fc.getModuleManager().getModule(EntityCullingModule.class);
+        if (culling != null && culling.shouldCullEntity(entity)) {
+            cir.setReturnValue(false);
         }
     }
 }

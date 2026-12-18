@@ -8,7 +8,8 @@ import net.minecraft.client.gui.DrawContext;
 
 /**
  * Extensible base class for draggable on-screen HUD widgets.
- * Subclasses register automatically into both the Mod Menu and FireHudEditorScreen.
+ * Supports assigning a primary Mod Menu category (Combat, Survival, HUD, etc.) while
+ * automatically registering into FireHudEditorScreen for drag-drop & scaling.
  */
 public abstract class HudModule extends Module {
 
@@ -31,7 +32,21 @@ public abstract class HudModule extends Module {
             double defaultHudX,
             double defaultHudY
     ) {
-        super(id, nameKey, descriptionKey, ModuleCategory.HUD, icon, defaultKeybind, defaultEnabled);
+        this(id, nameKey, descriptionKey, ModuleCategory.HUD, icon, defaultKeybind, defaultEnabled, defaultHudX, defaultHudY);
+    }
+
+    protected HudModule(
+            String id,
+            String nameKey,
+            String descriptionKey,
+            ModuleCategory category,
+            ModuleIcon icon,
+            Keybind defaultKeybind,
+            boolean defaultEnabled,
+            double defaultHudX,
+            double defaultHudY
+    ) {
+        super(id, nameKey, descriptionKey, category != null ? category : ModuleCategory.HUD, icon, defaultKeybind, defaultEnabled);
         this.defaultHudX = clampRatio(defaultHudX);
         this.defaultHudY = clampRatio(defaultHudY);
         this.hudX = this.defaultHudX;
@@ -49,7 +64,8 @@ public abstract class HudModule extends Module {
                 0.6,
                 2.0,
                 0.1,
-                false
+                false,
+                "x"
         ));
     }
 
@@ -70,6 +86,10 @@ public abstract class HudModule extends Module {
 
     public float getHudScale() {
         return hudScale.getFloatValue();
+    }
+
+    public void adjustHudScale(double delta) {
+        hudScale.setValue(hudScale.getValue() + delta);
     }
 
     public boolean isShowBackground() {
@@ -103,6 +123,7 @@ public abstract class HudModule extends Module {
     public void resetHudPosition() {
         this.hudX = defaultHudX;
         this.hudY = defaultHudY;
+        this.hudScale.reset();
         saveNow();
     }
 

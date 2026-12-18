@@ -1,6 +1,7 @@
 package com.fireclient;
 
 import com.fireclient.config.ConfigManager;
+import com.fireclient.event.EventManager;
 import com.fireclient.i18n.LanguageManager;
 import com.fireclient.input.Keybind;
 import com.fireclient.module.HudModule;
@@ -8,14 +9,20 @@ import com.fireclient.module.Module;
 import com.fireclient.module.ModuleManager;
 import com.fireclient.module.impl.HitboxModule;
 import com.fireclient.module.impl.ZoomModule;
+import com.fireclient.profile.ProfileManager;
+import com.fireclient.theme.ThemeManager;
 import com.fireclient.ui.FireClientScreen;
 import com.fireclient.ui.FireHudEditorScreen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.ActionResult;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,8 +72,11 @@ public final class FireClient implements ClientModInitializer {
     private static FireClient instance;
 
     private LanguageManager languageManager;
+    private EventManager eventManager;
+    private ThemeManager themeManager;
     private ModuleManager moduleManager;
     private ConfigManager configManager;
+    private ProfileManager profileManager;
 
     private boolean customTitleScreenEnabled = true;
     private DefaultMenuView defaultMenuView = DefaultMenuView.HUD_EDITOR;
@@ -77,12 +87,18 @@ public final class FireClient implements ClientModInitializer {
     public void onInitializeClient() {
         instance = this;
         this.languageManager = new LanguageManager();
+        this.eventManager = new EventManager();
+        this.themeManager = new ThemeManager();
         this.moduleManager = new ModuleManager();
         this.configManager = new ConfigManager();
+        this.profileManager = new ProfileManager();
 
+        this.moduleManager.initAll(this);
         this.configManager.load(this);
+        this.profileManager.ensureDefaultProfiles(this);
         this.configManager.save(this);
 
+        // Centralized tick dispatch
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client == null) {
                 return;
@@ -92,13 +108,50 @@ public final class FireClient implements ClientModInitializer {
             }
         });
 
+        // Combat entity-attack callback (Combo Counter, Hit Sound, Target HUD)
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (world != null && world.isClient() && entity != null && eventManager != null) {
+                MinecraftClient mc = MinecraftClient.getInstance();
+                if (mc != null && player == mc.player) {
+                    eventManager.onEntityAttack(mc, entity);
+                }
+            }
+            return ActionResult.PASS;
+        });
+
+        // Survival block-attack callback (Auto Tool)
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+            if (world != null && world.isClient() && pos != null && eventManager != null) {
+                MinecraftClient mc = MinecraftClient.getInstance();
+                if (mc != null && player == mc.player) {
+                    eventManager.onBlockAttack(mc, pos, direction);
+                }
+            }
+            return ActionResult.PASS;
+        });
+
+        // Clean runtime state on world disconnect
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            if (eventManager != null) {
+                eventManager.onDisconnect(client);
+            }
             if (moduleManager != null) {
                 ZoomModule zoom = moduleManager.getModule(ZoomModule.class);
                 if (zoom != null) {
                     zoom.resetRuntimeState(client);
                 }
             }
+        });
+
+        // Auto-save active config & profile safely on game exit
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            if (moduleManager != null) {
+                moduleManager.shutdownAll(client);
+            }
+            if (profileManager != null) {
+                profileManager.saveCurrentProfile(this);
+            }
+            saveConfig();
         });
 
         // Render all enabled draggable HUD modules cleanly on the 1.21.4 in-game HUD
@@ -113,7 +166,6 @@ public final class FireClient implements ClientModInitializer {
             if (client.getDebugHud() != null && client.getDebugHud().shouldShowDebugHud()) {
                 return;
             }
-            // HUD Editor renders its own interactive draggable widget boxes
             if (client.currentScreen instanceof FireHudEditorScreen) {
                 return;
             }
@@ -136,7 +188,7 @@ public final class FireClient implements ClientModInitializer {
             }
         });
 
-        LOGGER.info("FireClient initialized for Minecraft {}", MC_VERSION);
+        LOGGER.info("FireClient initialized for Minecraft {} with {} modules", MC_VERSION, moduleManager.getModules().size());
     }
 
     public static FireClient getInstance() {
@@ -147,12 +199,24 @@ public final class FireClient implements ClientModInitializer {
         return languageManager;
     }
 
+    public EventManager getEventManager() {
+        return eventManager;
+    }
+
+    public ThemeManager getThemeManager() {
+        return themeManager;
+    }
+
     public ModuleManager getModuleManager() {
         return moduleManager;
     }
 
     public ConfigManager getConfigManager() {
         return configManager;
+    }
+
+    public ProfileManager getProfileManager() {
+        return profileManager;
     }
 
     public void saveConfig() {
@@ -262,6 +326,9 @@ public final class FireClient implements ClientModInitializer {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.currentScreen != null) {
             return;
+        }
+        if (eventManager != null) {
+            eventManager.onMouseButton(button, action);
         }
         if (action == GLFW.GLFW_PRESS && menuKeybind.matchesMouse(button)) {
             openDefaultMenu(client);

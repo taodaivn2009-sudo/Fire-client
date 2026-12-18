@@ -20,7 +20,7 @@ const MIXIN_ROWS = [
   {
     mixin: 'MouseMixin',
     target: 'Mouse#onMouseButton / onMouseScroll / updateMouse',
-    role: 'Mouse 4/5 binds, scroll-wheel zoom adjustment, and proportional zoom sensitivity scaling',
+    role: 'Feeds EventManager LMB/RMB CPS clicks, Mouse 4/5 binds, scroll zoom, and sensitivity scaling',
   },
   {
     mixin: 'GameRendererMixin',
@@ -29,8 +29,8 @@ const MIXIN_ROWS = [
   },
   {
     mixin: 'EntityRenderDispatcherMixin',
-    target: 'EntityRenderDispatcher#renderHitbox / renderShadow (EntityRenderState)',
-    role: 'Suppresses duplicate vanilla F3+B boxes and optionally hides entity shadows (Sodium-safe)',
+    target: 'EntityRenderDispatcher#renderHitbox / renderShadow / shouldRender',
+    role: 'Suppresses duplicate vanilla F3+B boxes, hides shadows, and applies Sodium-safe Entity Culling',
   },
   {
     mixin: 'InGameHudMixin',
@@ -40,7 +40,7 @@ const MIXIN_ROWS = [
   {
     mixin: 'ParticleManagerMixin',
     target: 'ParticleManager#addParticle / addBlockBreak(ing)Particles',
-    role: 'Spawn-time particle distance & block-break culling without touching Sodium/Iris render loops',
+    role: 'Spawn-time particle level presets (Low/Med/High/Custom) & distance culling without touching Sodium',
   },
   {
     mixin: 'ItemStackMixin',
@@ -55,17 +55,17 @@ const MIXIN_ROWS = [
   {
     mixin: 'InactivityFpsLimiterMixin',
     target: 'InactivityFpsLimiter#update() -> int',
-    role: 'Caps framerate cleanly when the Minecraft window is unfocused (10–60 FPS)',
+    role: 'Dynamic FPS cap when window is unfocused or minimized, restoring full FPS immediately on focus',
+  },
+  {
+    mixin: 'EventManager (Fabric API)',
+    target: 'AttackEntityCallback & AttackBlockCallback',
+    role: 'Drives Combo Counter, Hit Sound, Target HUD, and Survival Auto Tool with zero duplicate hooks',
   },
   {
     mixin: 'FireClient (Fabric API)',
-    target: 'WorldRenderEvents.AFTER_ENTITIES',
-    role: 'Renders visual-only PvP hitboxes reliably across vanilla/Sodium/Iris with red aim-in-reach highlight',
-  },
-  {
-    mixin: 'FireClient (Fabric API)',
-    target: 'HudRenderCallback.EVENT',
-    role: 'Renders draggable HUD modules (Toggle Sprint, Armor Status, Potion Effects, FPS) on live gameplay HUD',
+    target: 'WorldRenderEvents.AFTER_ENTITIES & HudRenderCallback & CLIENT_STOPPING',
+    role: 'Renders PvP hitboxes, all 11 draggable HUD widgets, and auto-saves config & active profile on exit',
   },
 ];
 
@@ -106,14 +106,14 @@ export const BuildGuide: React.FC = () => {
       {/* Mixin Architecture Table */}
       <div className="space-y-3">
         <h2 className="font-display text-lg font-semibold text-white">
-          Verified Minecraft 1.21.4 Mixin &amp; HUD Hooks
+          Verified Minecraft 1.21.4 Mixin &amp; Fabric Event Hooks
         </h2>
         <div className="border border-[#2A2A32] bg-[#121216] overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#2A2A32] bg-[#0E0E12] text-xs text-[#A0A0AA]">
                 <th className="py-2.5 px-4 font-medium">Hook / Mixin</th>
-                <th className="py-2.5 px-4 font-medium">1.21.4 Yarn Target</th>
+                <th className="py-2.5 px-4 font-medium">1.21.4 Yarn / Fabric Target</th>
                 <th className="py-2.5 px-4 font-medium">Responsibility</th>
               </tr>
             </thead>
@@ -134,17 +134,15 @@ export const BuildGuide: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="border border-[#2A2A32] bg-[#121216] p-5 space-y-3">
           <h3 className="font-display text-base font-semibold text-white">
-            01. Automatic GitHub Releases Pipeline
+            01. Automatic GitHub Actions Artifact &amp; Release Pipeline
           </h3>
           <p className="text-sm text-[#A0A0AA] leading-relaxed">
-            Unzip the downloaded archive and push it directly to a GitHub repository on the{' '}
-            <span className="font-mono text-white">main</span> branch. The included{' '}
-            <span className="font-mono text-white">.github/workflows/build.yml</span> workflow sets up
-            Temurin JDK 21 and Gradle 8.12.1, compiles with UTF-8 encoding, excludes{' '}
-            <span className="font-mono text-white">-sources.jar</span> and{' '}
-            <span className="font-mono text-white">-dev.jar</span>, and publishes{' '}
-            <span className="font-mono text-white">fireclient-1.0.0.jar</span> under tag{' '}
-            <span className="font-mono text-[#E83B48]">build-&lt;run_number&gt;</span>.
+            Push this repository to <span className="font-mono text-white">main</span> or trigger{' '}
+            <span className="font-mono text-white">workflow_dispatch</span>. The workflow in{' '}
+            <span className="font-mono text-white">.github/workflows/build.yml</span> runs Temurin JDK 21
+            with Gradle 8.12.1 (<span className="font-mono text-white">--stacktrace</span>), uploads the playable{' '}
+            <span className="font-mono text-white">fireclient-1.0.0.jar</span> as a GitHub Actions Artifact,
+            and publishes a release under tag <span className="font-mono text-[#E83B48]">build-&lt;run_number&gt;</span>.
           </p>
         </div>
 
@@ -154,7 +152,7 @@ export const BuildGuide: React.FC = () => {
           </h3>
           <div className="bg-[#0B0B0F] border border-[#22222A] p-3 font-mono text-xs text-[#E2E2EA] space-y-1">
             <div># Compile with Java 21 + Gradle 8.12+</div>
-            <div className="text-[#E83B48]">gradle build</div>
+            <div className="text-[#E83B48]">gradle build --stacktrace</div>
             <div className="pt-2"># Playable output JAR</div>
             <div className="text-white">build/libs/fireclient-1.0.0.jar</div>
           </div>

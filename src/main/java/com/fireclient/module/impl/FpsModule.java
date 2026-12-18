@@ -60,7 +60,7 @@ public final class FpsModule extends HudModule {
         int w = getBaseWidth(client);
         int h = getBaseHeight(client);
         if (isShowBackground()) {
-            FireTheme.drawPanel(context, 0, 0, w, h, FireTheme.HUD_BG, FireTheme.HUD_BORDER);
+            FireTheme.drawPanel(context, 0, 0, w, h, FireTheme.hudBg(), FireTheme.hudBorder());
         }
         String label = getLabel(client, editing);
         int textY = (h - client.textRenderer.fontHeight) / 2 + 1;

@@ -2,14 +2,15 @@ package com.fireclient.module;
 
 /**
  * Extensible category taxonomy for FireClient modules.
- * Add new categories here to automatically expose new filter pills in the Mod Menu.
+ * Covers Combat, Survival, Visual, Performance, and HUD categories in the Mod Menu.
  */
 public enum ModuleCategory {
     ALL("all", "fireclient.category.all"),
-    PVP("pvp", "fireclient.category.pvp"),
-    HUD("hud", "fireclient.category.hud"),
+    COMBAT("combat", "fireclient.category.combat"),
+    SURVIVAL("survival", "fireclient.category.survival"),
     VISUAL("visual", "fireclient.category.visual"),
-    MISC("misc", "fireclient.category.misc");
+    PERFORMANCE("performance", "fireclient.category.performance"),
+    HUD("hud", "fireclient.category.hud");
 
     private final String id;
     private final String translationKey;
