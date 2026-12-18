@@ -44,8 +44,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * 1. Authenticates the active Minecraft session directly with Mojang via
  *    MinecraftSessionService#joinServer(UUID, accessToken, randomServerId).
  *    The accessToken is NEVER transmitted to the Cloudflare Worker, logged, or saved.
- * 2. Verifies the session and whitelist status with the Cloudflare Worker using only
- *    username and serverId (HTTP GET, 6-second timeout).
+ * 2. Verifies the whitelist status with the Cloudflare Worker using only the
+ *    normalized 32-char lowercase UUID (HTTP GET, 6-second timeout).
  * 3. Supports a verified-username offline fallback cache solely when a real network
  *    error occurs after the player has already passed online verification at least once.
  *    Whenever online connectivity is available, live verification is always enforced.
@@ -270,11 +270,12 @@ public final class LicenseManager {
             return;
         }
 
-        // Step 4: Check whitelist on Cloudflare Worker using ONLY exact session username & serverId
+        // Step 4: Check whitelist on Cloudflare Worker using ONLY normalized 32-char lowercase UUID
         try {
-            String encodedUsername = URLEncoder.encode(username, StandardCharsets.UTF_8);
-            String encodedServerId = URLEncoder.encode(serverId, StandardCharsets.UTF_8);
-            URI uri = URI.create(VERIFY_ENDPOINT + "?username=" + encodedUsername + "&serverId=" + encodedServerId);
+            String normalizedUuid = profileUuid.toString().toLowerCase(Locale.ROOT).replace("-", "");
+            currentUuid = normalizedUuid;
+            String encodedUuid = URLEncoder.encode(normalizedUuid, StandardCharsets.UTF_8);
+            URI uri = URI.create(VERIFY_ENDPOINT + "?uuid=" + encodedUuid);
 
             HttpRequest request = HttpRequest.newBuilder(uri)
                     .timeout(HTTP_TIMEOUT)
@@ -287,7 +288,8 @@ public final class LicenseManager {
             int statusCode = response.statusCode();
             String body = response.body();
 
-            LOGGER.info("Cloudflare Worker /verify responded HTTP {} | body={}", statusCode, body != null ? body : "<null>");
+            LOGGER.info("Cloudflare Worker /verify (uuid={}) responded HTTP {} | body={}",
+                    normalizedUuid, statusCode, body != null ? body : "<null>");
 
             if (statusCode >= 500 || statusCode == 408 || statusCode == 429) {
                 LOGGER.warn("License worker returned transient HTTP {}.", statusCode);
