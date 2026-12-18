@@ -10,7 +10,8 @@ public enum ModuleCategory {
     SURVIVAL("survival", "fireclient.category.survival"),
     VISUAL("visual", "fireclient.category.visual"),
     PERFORMANCE("performance", "fireclient.category.performance"),
-    HUD("hud", "fireclient.category.hud");
+    HUD("hud", "fireclient.category.hud"),
+    UTILITY("utility", "fireclient.category.utility");
 
     private final String id;
     private final String translationKey;

@@ -8,7 +8,10 @@ import com.fireclient.input.Keybind;
 import com.fireclient.module.HudModule;
 import com.fireclient.module.Module;
 import com.fireclient.module.ModuleManager;
+import com.fireclient.module.impl.AutoLoginModule;
+import com.fireclient.module.impl.BlockOverlayModule;
 import com.fireclient.module.impl.HitboxModule;
+import com.fireclient.module.impl.ReachDisplayModule;
 import com.fireclient.module.impl.ZoomModule;
 import com.fireclient.profile.ProfileManager;
 import com.fireclient.theme.ThemeManager;
@@ -117,15 +120,23 @@ public final class FireClient implements ClientModInitializer {
             }
         });
 
-        // Combat entity-attack callback (Combo Counter, Hit Sound, Target HUD)
+        // Combat entity-attack callback (Combo Counter, Hit Sound, Target HUD, Reach Display)
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (!LicenseManager.isAuthorized()) {
                 return ActionResult.PASS;
             }
-            if (world != null && world.isClient() && entity != null && eventManager != null) {
+            if (world != null && world.isClient() && entity != null) {
                 MinecraftClient mc = MinecraftClient.getInstance();
                 if (mc != null && player == mc.player) {
-                    eventManager.onEntityAttack(mc, entity);
+                    if (eventManager != null) {
+                        eventManager.onEntityAttack(mc, entity);
+                    }
+                    if (moduleManager != null) {
+                        ReachDisplayModule reach = moduleManager.getModule(ReachDisplayModule.class);
+                        if (reach != null && LicenseManager.isModuleAllowed(reach.getId()) && reach.isEnabled()) {
+                            reach.onEntityAttackHit(mc, entity, hitResult);
+                        }
+                    }
                 }
             }
             return ActionResult.PASS;
@@ -192,7 +203,7 @@ public final class FireClient implements ClientModInitializer {
             }
             if (moduleManager != null) {
                 for (HudModule hud : moduleManager.getHudModules()) {
-                    if (hud.isEnabled()) {
+                    if (LicenseManager.isModuleAllowed(hud.getId()) && hud.isEnabled()) {
                         hud.renderHud(drawContext, client, false);
                     }
                 }
@@ -206,10 +217,22 @@ public final class FireClient implements ClientModInitializer {
             }
             if (moduleManager != null) {
                 HitboxModule hitbox = moduleManager.getModule(HitboxModule.class);
-                if (hitbox != null && hitbox.isEnabled()) {
+                if (hitbox != null && LicenseManager.isModuleAllowed(hitbox.getId()) && hitbox.isEnabled()) {
                     hitbox.renderWorldHitboxes(context);
                 }
             }
+        });
+
+        // Custom block selection outline & translucent face fill (Sodium 0.6.13 & MobileGlues safe)
+        WorldRenderEvents.BLOCK_OUTLINE.register((worldContext, outlineContext) -> {
+            if (!LicenseManager.isAuthorized() || moduleManager == null) {
+                return true;
+            }
+            BlockOverlayModule overlay = moduleManager.getModule(BlockOverlayModule.class);
+            if (overlay != null && LicenseManager.isModuleAllowed(overlay.getId()) && overlay.isEnabled()) {
+                return overlay.onBlockOutline(worldContext, outlineContext);
+            }
+            return true;
         });
 
         LOGGER.info("FireClient initialized for Minecraft {} with {} modules", MC_VERSION, moduleManager.getModules().size());
@@ -358,12 +381,28 @@ public final class FireClient implements ClientModInitializer {
     }
 
     public void onKeyInput(int keyCode, int action) {
+        onKeyInput(keyCode, action, 0);
+    }
+
+    public void onKeyInput(int keyCode, int action, int modifiers) {
         if (!LicenseManager.isAuthorized()) {
             return;
         }
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.currentScreen != null) {
             return;
+        }
+        if (action == GLFW.GLFW_PRESS && keyCode == GLFW.GLFW_KEY_V && moduleManager != null) {
+            long handle = client.getWindow() != null ? client.getWindow().getHandle() : 0L;
+            boolean ctrlHeld = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0
+                    || (handle != 0L && (GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
+                    || GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS));
+            if (ctrlHeld) {
+                AutoLoginModule autoLogin = moduleManager.getModule(AutoLoginModule.class);
+                if (autoLogin != null && LicenseManager.isModuleAllowed(autoLogin.getId()) && autoLogin.handleCtrlV(client)) {
+                    return;
+                }
+            }
         }
         if (action == GLFW.GLFW_PRESS && menuKeybind.matchesKey(keyCode)) {
             openDefaultMenu(client);
@@ -373,6 +412,9 @@ public final class FireClient implements ClientModInitializer {
             return;
         }
         for (Module module : moduleManager.getModules()) {
+            if (!LicenseManager.isModuleAllowed(module.getId())) {
+                continue;
+            }
             if (module.getKeybind().matchesKey(keyCode)) {
                 if (action == GLFW.GLFW_PRESS) {
                     module.onKeyPress();
@@ -402,6 +444,9 @@ public final class FireClient implements ClientModInitializer {
             return;
         }
         for (Module module : moduleManager.getModules()) {
+            if (!LicenseManager.isModuleAllowed(module.getId())) {
+                continue;
+            }
             if (module.getKeybind().matchesMouse(button)) {
                 if (action == GLFW.GLFW_PRESS) {
                     module.onKeyPress();

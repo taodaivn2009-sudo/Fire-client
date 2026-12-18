@@ -27,6 +27,26 @@ public enum ModuleIcon {
     DYNAMIC_FPS,
     ENTITY_CULLING,
     PARTICLES,
+    AUTO_LOGIN,
+    LOW_FIRE,
+    HIT_COLOR,
+    COOLDOWNS,
+    TNT_TIMER,
+    REACH_DISPLAY,
+    NO_HURT_CAM,
+    BLOCK_OVERLAY,
+    TIME_WEATHER,
+    SCOREBOARD_BOSSBAR,
+    CHAT_CUSTOMIZER,
+    TAB_PING,
+    NAMETAG,
+    SCROLLABLE_TOOLTIPS,
+    PING_DISPLAY,
+    DIRECTION_HUD,
+    SYSTEM_HUD,
+    AUTO_GG,
+    SOUND_CHANGER,
+    QUICK_RECONNECT,
     GENERIC;
 
     /**
@@ -57,6 +77,26 @@ public enum ModuleIcon {
             case DYNAMIC_FPS -> drawDynamicFpsIcon(context, cx, cy, color);
             case ENTITY_CULLING -> drawEntityCullingIcon(context, cx, cy, color);
             case PARTICLES -> drawParticlesIcon(context, cx, cy, color);
+            case AUTO_LOGIN -> drawAutoLoginIcon(context, cx, cy, color);
+            case LOW_FIRE -> drawLowFireIcon(context, cx, cy, color);
+            case HIT_COLOR -> drawHitColorIcon(context, cx, cy, color);
+            case COOLDOWNS -> drawCooldownsIcon(context, cx, cy, color);
+            case TNT_TIMER -> drawTntTimerIcon(context, cx, cy, color);
+            case REACH_DISPLAY -> drawReachDisplayIcon(context, cx, cy, color);
+            case NO_HURT_CAM -> drawNoHurtCamIcon(context, cx, cy, color);
+            case BLOCK_OVERLAY -> drawBlockOverlayIcon(context, cx, cy, color);
+            case TIME_WEATHER -> drawTimeWeatherIcon(context, cx, cy, color);
+            case SCOREBOARD_BOSSBAR -> drawScoreboardBossbarIcon(context, cx, cy, color);
+            case CHAT_CUSTOMIZER -> drawChatCustomizerIcon(context, cx, cy, color);
+            case TAB_PING -> drawTabPingIcon(context, cx, cy, color);
+            case NAMETAG -> drawNametagIcon(context, cx, cy, color);
+            case SCROLLABLE_TOOLTIPS -> drawScrollableTooltipsIcon(context, cx, cy, color);
+            case PING_DISPLAY -> drawPingDisplayIcon(context, cx, cy, color);
+            case DIRECTION_HUD -> drawDirectionHudIcon(context, cx, cy, color);
+            case SYSTEM_HUD -> drawSystemHudIcon(context, cx, cy, color);
+            case AUTO_GG -> drawAutoGgIcon(context, cx, cy, color);
+            case SOUND_CHANGER -> drawSoundChangerIcon(context, cx, cy, color);
+            case QUICK_RECONNECT -> drawQuickReconnectIcon(context, cx, cy, color);
             case GENERIC -> drawGenericIcon(context, cx, cy, color);
         }
     }
@@ -248,6 +288,191 @@ public enum ModuleIcon {
         ctx.fill(cx + 2, cy - 3, cx + 7, cy + 2, color);
         ctx.fill(cx - 3, cy + 3, cx + 1, cy + 7, color);
         ctx.fill(cx + 5, cy + 5, cx + 8, cy + 8, color);
+    }
+
+    private void drawAutoLoginIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Padlock shackle + solid lock body with keyhole notch
+        ctx.fill(cx - 4, cy - 9, cx + 4, cy - 7, color);
+        ctx.fill(cx - 5, cy - 8, cx - 3, cy - 2, color);
+        ctx.fill(cx + 3, cy - 8, cx + 5, cy - 2, color);
+        ctx.drawBorder(cx - 8, cy - 2, 16, 11, color);
+        ctx.fill(cx - 7, cy - 1, cx + 7, cy + 8, color);
+        ctx.fill(cx - 1, cy + 1, cx + 1, cy + 5, 0xEE140707);
+    }
+
+    private void drawLowFireIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Compact low flame sitting below a horizontal sightline bar
+        ctx.fill(cx - 9, cy - 6, cx + 9, cy - 4, color);
+        ctx.fill(cx - 5, cy + 2, cx + 5, cy + 8, color);
+        ctx.fill(cx - 3, cy - 1, cx + 3, cy + 2, color);
+        ctx.fill(cx - 1, cy - 3, cx + 2, cy - 1, color);
+        ctx.fill(cx - 2, cy + 4, cx + 2, cy + 7, 0xCC140707);
+    }
+
+    private void drawHitColorIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Diamond splash / color droplet with hit spark lines
+        ctx.fill(cx - 1, cy - 8, cx + 2, cy - 5, color);
+        ctx.fill(cx - 4, cy - 5, cx + 5, cy - 1, color);
+        ctx.fill(cx - 6, cy - 1, cx + 7, cy + 4, color);
+        ctx.fill(cx - 4, cy + 4, cx + 5, cy + 7, color);
+        ctx.fill(cx - 2, cy + 7, cx + 3, cy + 9, color);
+        ctx.fill(cx - 3, cy, cx - 1, cy + 3, 0xCC140707);
+    }
+
+    private void drawCooldownsIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Hourglass / stopwatch timer
+        ctx.fill(cx - 6, cy - 9, cx + 6, cy - 7, color);
+        ctx.fill(cx - 6, cy + 7, cx + 6, cy + 9, color);
+        ctx.fill(cx - 5, cy - 7, cx + 5, cy - 3, color);
+        ctx.fill(cx - 2, cy - 3, cx + 2, cy + 3, color);
+        ctx.fill(cx - 5, cy + 3, cx + 5, cy + 7, color);
+        ctx.fill(cx - 2, cy - 6, cx + 2, cy - 4, 0xCC140707);
+    }
+
+    private void drawTntTimerIcon(DrawContext ctx, int cx, int cy, int color) {
+        // TNT cube with lit fuse spark at top
+        ctx.drawBorder(cx - 7, cy - 4, 14, 13, color);
+        ctx.fill(cx - 6, cy - 3, cx + 6, cy, color);
+        ctx.fill(cx - 6, cy + 4, cx + 6, cy + 8, color);
+        ctx.fill(cx - 1, cy - 8, cx + 1, cy - 4, color);
+        ctx.fill(cx + 1, cy - 9, cx + 4, cy - 7, color);
+    }
+
+    private void drawReachDisplayIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Horizontal measurement arrows between two endpoints
+        ctx.fill(cx - 10, cy - 5, cx - 8, cy + 5, color);
+        ctx.fill(cx + 8, cy - 5, cx + 10, cy + 5, color);
+        ctx.fill(cx - 7, cy - 1, cx + 7, cy + 1, color);
+        ctx.fill(cx - 6, cy - 3, cx - 4, cy - 1, color);
+        ctx.fill(cx - 6, cy + 1, cx - 4, cy + 3, color);
+        ctx.fill(cx + 4, cy - 3, cx + 6, cy - 1, color);
+        ctx.fill(cx + 4, cy + 1, cx + 6, cy + 3, color);
+    }
+
+    private void drawNoHurtCamIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Stabilized camera frame with diagonal mute slash
+        ctx.drawBorder(cx - 9, cy - 6, 18, 12, color);
+        ctx.drawBorder(cx - 3, cy - 3, 6, 6, color);
+        for (int i = -7; i <= 7; i++) {
+            ctx.fill(cx + i, cy - i - 1, cx + i + 2, cy - i + 1, color);
+        }
+    }
+
+    private void drawBlockOverlayIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Highlighted wireframe cube with subtle inner fill
+        ctx.drawBorder(cx - 8, cy - 8, 16, 16, color);
+        ctx.drawBorder(cx - 5, cy - 5, 10, 10, color);
+        ctx.fill(cx - 3, cy - 3, cx + 3, cy + 3, (color & 0x00FFFFFF) | 0x66000000);
+    }
+
+    private void drawTimeWeatherIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Sun rays on left + crescent / cloud on right
+        ctx.fill(cx - 6, cy - 6, cx, cy, color);
+        ctx.fill(cx - 4, cy - 9, cx - 2, cy - 7, color);
+        ctx.fill(cx - 9, cy - 4, cx - 7, cy - 2, color);
+        ctx.fill(cx - 3, cy + 1, cx + 8, cy + 7, color);
+        ctx.fill(cx, cy - 2, cx + 6, cy + 1, color);
+    }
+
+    private void drawScoreboardBossbarIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Top bossbar + right-aligned scoreboard panel
+        ctx.fill(cx - 9, cy - 9, cx + 9, cy - 6, color);
+        ctx.drawBorder(cx - 1, cy - 3, 10, 12, color);
+        ctx.fill(cx + 1, cy - 1, cx + 7, cy + 1, color);
+        ctx.fill(cx + 1, cy + 3, cx + 6, cy + 4, color);
+        ctx.fill(cx + 1, cy + 6, cx + 7, cy + 7, color);
+    }
+
+    private void drawChatCustomizerIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Speech bubble with message lines
+        ctx.drawBorder(cx - 9, cy - 8, 18, 13, color);
+        ctx.fill(cx - 6, cy - 5, cx + 6, cy - 3, color);
+        ctx.fill(cx - 6, cy - 1, cx + 3, cy + 1, color);
+        ctx.fill(cx - 6, cy + 5, cx - 2, cy + 8, color);
+    }
+
+    private void drawTabPingIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Ascending signal bars with numeric indicator dot
+        ctx.fill(cx - 8, cy + 3, cx - 5, cy + 8, color);
+        ctx.fill(cx - 3, cy, cx, cy + 8, color);
+        ctx.fill(cx + 2, cy - 4, cx + 5, cy + 8, color);
+        ctx.fill(cx + 7, cy - 8, cx + 10, cy + 8, color);
+    }
+
+    private void drawNametagIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Floating name banner above player head silhouette
+        ctx.drawBorder(cx - 9, cy - 9, 18, 6, color);
+        ctx.fill(cx - 6, cy - 7, cx + 6, cy - 5, color);
+        ctx.drawBorder(cx - 4, cy, 8, 8, color);
+    }
+
+    private void drawScrollableTooltipsIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Tooltip frame with vertical scrollbar thumb + up/down arrows
+        ctx.drawBorder(cx - 9, cy - 8, 14, 16, color);
+        ctx.fill(cx - 6, cy - 5, cx + 2, cy - 3, color);
+        ctx.fill(cx - 6, cy - 1, cx + 1, cy + 1, color);
+        ctx.fill(cx - 6, cy + 3, cx + 2, cy + 5, color);
+        ctx.fill(cx + 7, cy - 7, cx + 9, cy - 5, color);
+        ctx.fill(cx + 7, cy - 3, cx + 9, cy + 3, color);
+        ctx.fill(cx + 7, cy + 5, cx + 9, cy + 7, color);
+    }
+
+    private void drawPingDisplayIcon(DrawContext ctx, int cx, int cy, int color) {
+        // HUD pill with ascending latency bars
+        ctx.drawBorder(cx - 10, cy - 7, 20, 14, color);
+        ctx.fill(cx - 7, cy + 2, cx - 5, cy + 5, color);
+        ctx.fill(cx - 3, cy, cx - 1, cy + 5, color);
+        ctx.fill(cx + 1, cy - 3, cx + 3, cy + 5, color);
+        ctx.fill(cx + 5, cy - 5, cx + 7, cy + 5, color);
+    }
+
+    private void drawDirectionHudIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Horizontal sliding compass ruler with top center caret
+        ctx.fill(cx - 2, cy - 8, cx + 3, cy - 6, color);
+        ctx.fill(cx - 1, cy - 6, cx + 2, cy - 4, color);
+        ctx.drawBorder(cx - 10, cy - 2, 20, 9, color);
+        ctx.fill(cx - 6, cy, cx - 5, cy + 5, color);
+        ctx.fill(cx, cy - 1, cx + 1, cy + 5, color);
+        ctx.fill(cx + 5, cy, cx + 6, cy + 5, color);
+    }
+
+    private void drawSystemHudIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Stacked system telemetry card (clock / RAM / biome rows)
+        ctx.drawBorder(cx - 9, cy - 8, 18, 16, color);
+        ctx.fill(cx - 6, cy - 5, cx + 6, cy - 3, color);
+        ctx.fill(cx - 6, cy - 1, cx + 4, cy + 1, color);
+        ctx.fill(cx - 6, cy + 3, cx + 6, cy + 5, color);
+    }
+
+    private void drawAutoGgIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Trophy / star speech badge for end-of-game GG
+        ctx.drawBorder(cx - 9, cy - 8, 18, 12, color);
+        ctx.fill(cx - 6, cy - 5, cx - 1, cy - 3, color);
+        ctx.fill(cx - 6, cy - 3, cx - 4, cy + 1, color);
+        ctx.fill(cx - 6, cy, cx - 1, cy + 2, color);
+        ctx.fill(cx + 1, cy - 5, cx + 6, cy - 3, color);
+        ctx.fill(cx + 1, cy - 3, cx + 3, cy + 1, color);
+        ctx.fill(cx + 1, cy, cx + 6, cy + 2, color);
+        ctx.fill(cx - 3, cy + 4, cx + 1, cy + 8, color);
+    }
+
+    private void drawSoundChangerIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Audio equalizer sliders
+        ctx.fill(cx - 7, cy - 8, cx - 5, cy + 8, color);
+        ctx.fill(cx - 9, cy - 4, cx - 3, cy - 1, color);
+        ctx.fill(cx - 1, cy - 8, cx + 1, cy + 8, color);
+        ctx.fill(cx - 3, cy + 2, cx + 3, cy + 5, color);
+        ctx.fill(cx + 5, cy - 8, cx + 7, cy + 8, color);
+        ctx.fill(cx + 3, cy - 2, cx + 9, cy + 1, color);
+    }
+
+    private void drawQuickReconnectIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Circular refresh arrow
+        ctx.fill(cx - 6, cy - 8, cx + 5, cy - 6, color);
+        ctx.fill(cx - 8, cy - 6, cx - 6, cy + 6, color);
+        ctx.fill(cx - 6, cy + 6, cx + 6, cy + 8, color);
+        ctx.fill(cx + 6, cy, cx + 8, cy + 6, color);
+        ctx.fill(cx + 3, cy - 9, cx + 8, cy - 4, color);
     }
 
     private void drawGenericIcon(DrawContext ctx, int cx, int cy, int color) {

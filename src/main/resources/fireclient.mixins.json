@@ -18,7 +18,21 @@
     "SplashOverlayMixin",
     "PressableWidgetMixin",
     "SliderWidgetMixin",
-    "ScreenMixin"
+    "ScreenMixin",
+    "InGameOverlayRendererMixin",
+    "OverlayTextureMixin",
+    "TntEntityRendererMixin",
+    "ClientWorldPropertiesMixin",
+    "WorldWeatherMixin",
+    "BossBarHudMixin",
+    "ChatHudMixin",
+    "PlayerListHudMixin",
+    "LivingEntityRendererMixin",
+    "EntityRendererMixin",
+    "HandledScreenAccessor",
+    "DrawContextMixin",
+    "SoundSystemMixin",
+    "DisconnectedScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

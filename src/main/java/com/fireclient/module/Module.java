@@ -77,7 +77,7 @@ public abstract class Module {
     }
 
     public boolean isEnabled() {
-        return enabled && LicenseManager.isAuthorized();
+        return enabled && LicenseManager.isModuleAllowed(this.id);
     }
 
     public boolean isConfiguredEnabled() {
@@ -85,13 +85,16 @@ public abstract class Module {
     }
 
     public void toggle() {
-        if (!LicenseManager.isAuthorized()) {
+        if (!LicenseManager.isModuleAllowed(this.id)) {
             return;
         }
         setEnabled(!enabled);
     }
 
     public void setEnabled(boolean newState) {
+        if (newState && !LicenseManager.isModuleAllowed(this.id)) {
+            return;
+        }
         if (!LicenseManager.isAuthorized()) {
             return;
         }
@@ -167,10 +170,21 @@ public abstract class Module {
     public void onDisable() {
     }
 
+    /**
+     * Invoked on the main client thread when this module is no longer granted by LicenseManager.
+     * Halts any active runtime side effects without altering the user's persisted config state.
+     */
+    public void onLicenseRevoked(MinecraftClient client) {
+        onDisable();
+    }
+
     public void onTick(MinecraftClient client) {
     }
 
     public void onKeyPress() {
+        if (!LicenseManager.isModuleAllowed(this.id)) {
+            return;
+        }
         toggle();
     }
 

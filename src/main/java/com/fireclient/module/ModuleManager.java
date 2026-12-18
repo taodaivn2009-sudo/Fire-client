@@ -3,23 +3,43 @@ package com.fireclient.module;
 import com.fireclient.FireClient;
 import com.fireclient.auth.LicenseManager;
 import com.fireclient.module.impl.ArmorStatusModule;
+import com.fireclient.module.impl.AutoGgModule;
+import com.fireclient.module.impl.AutoLoginModule;
 import com.fireclient.module.impl.AutoToolModule;
+import com.fireclient.module.impl.BlockOverlayModule;
+import com.fireclient.module.impl.ChatCustomizerModule;
 import com.fireclient.module.impl.ComboCounterModule;
+import com.fireclient.module.impl.CooldownsHudModule;
 import com.fireclient.module.impl.CoordinatesModule;
 import com.fireclient.module.impl.CpsCounterModule;
 import com.fireclient.module.impl.CrosshairModule;
+import com.fireclient.module.impl.DirectionHudModule;
 import com.fireclient.module.impl.DurabilityHudModule;
 import com.fireclient.module.impl.DynamicFpsModule;
 import com.fireclient.module.impl.EntityCullingModule;
 import com.fireclient.module.impl.FpsModule;
+import com.fireclient.module.impl.HitColorModule;
 import com.fireclient.module.impl.HitSoundModule;
 import com.fireclient.module.impl.HitboxModule;
 import com.fireclient.module.impl.ItemCounterModule;
 import com.fireclient.module.impl.KeystrokesModule;
+import com.fireclient.module.impl.LowFireModule;
+import com.fireclient.module.impl.NametagModule;
+import com.fireclient.module.impl.NoHurtCamModule;
 import com.fireclient.module.impl.ParticleOptimizerModule;
 import com.fireclient.module.impl.PerformanceModule;
+import com.fireclient.module.impl.PingDisplayModule;
 import com.fireclient.module.impl.PotionEffectsModule;
+import com.fireclient.module.impl.QuickReconnectModule;
+import com.fireclient.module.impl.ReachDisplayModule;
+import com.fireclient.module.impl.ScoreboardBossbarModule;
+import com.fireclient.module.impl.ScrollableTooltipsModule;
+import com.fireclient.module.impl.SoundChangerModule;
+import com.fireclient.module.impl.SystemHudModule;
+import com.fireclient.module.impl.TabPingModule;
 import com.fireclient.module.impl.TargetHudModule;
+import com.fireclient.module.impl.TimeWeatherModule;
+import com.fireclient.module.impl.TntTimerModule;
 import com.fireclient.module.impl.ToggleSprintModule;
 import com.fireclient.module.impl.ZoomModule;
 import net.minecraft.client.MinecraftClient;
@@ -50,6 +70,12 @@ public final class ModuleManager {
         register(new HitSoundModule());
         register(new TargetHudModule());
         register(new HitboxModule());
+        register(new LowFireModule());
+        register(new HitColorModule());
+        register(new CooldownsHudModule());
+        register(new TntTimerModule());
+        register(new ReachDisplayModule());
+        register(new NoHurtCamModule());
 
         // Survival
         register(new CoordinatesModule());
@@ -57,18 +83,36 @@ public final class ModuleManager {
         register(new AutoToolModule());
         register(new ItemCounterModule());
         register(new PotionEffectsModule());
+        register(new AutoLoginModule());
 
         // Visual & Core HUD
         register(new CrosshairModule());
         register(new ZoomModule());
         register(new ToggleSprintModule());
         register(new FpsModule());
+        register(new BlockOverlayModule());
+        register(new TimeWeatherModule());
+        register(new ScoreboardBossbarModule());
+        register(new ChatCustomizerModule());
+        register(new TabPingModule());
+        register(new NametagModule());
+        register(new ScrollableTooltipsModule());
 
         // Performance
         register(new PerformanceModule());
         register(new DynamicFpsModule());
         register(new EntityCullingModule());
         register(new ParticleOptimizerModule());
+
+        // HUD
+        register(new PingDisplayModule());
+        register(new DirectionHudModule());
+        register(new SystemHudModule());
+
+        // Utility
+        register(new AutoGgModule());
+        register(new SoundChangerModule());
+        register(new QuickReconnectModule());
     }
 
     public void register(Module module) {
@@ -122,11 +166,22 @@ public final class ModuleManager {
         }
     }
 
+    public void enforceModulePermissions(MinecraftClient client) {
+        for (Module module : modules) {
+            if (!LicenseManager.isModuleAllowed(module.getId())) {
+                module.onLicenseRevoked(client);
+            }
+        }
+    }
+
     public void onTick(MinecraftClient client) {
         if (client == null || !LicenseManager.isAuthorized()) {
             return;
         }
         for (Module module : modules) {
+            if (!LicenseManager.isModuleAllowed(module.getId())) {
+                continue;
+            }
             module.onTick(client);
         }
     }

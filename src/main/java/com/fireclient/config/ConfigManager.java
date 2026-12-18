@@ -11,6 +11,7 @@ import com.fireclient.setting.ColorSetting;
 import com.fireclient.setting.ModeSetting;
 import com.fireclient.setting.NumberSetting;
 import com.fireclient.setting.Setting;
+import com.fireclient.setting.StringSetting;
 import com.fireclient.theme.ThemeManager;
 import com.fireclient.ui.BackgroundManager;
 import com.google.gson.Gson;
@@ -173,6 +174,8 @@ public final class ConfigManager {
                                 numSetting.setValueSilent(el.getAsDouble());
                             } else if (setting instanceof ModeSetting modeSetting && el.isJsonPrimitive()) {
                                 modeSetting.setValueSilent(el.getAsString());
+                            } else if (setting instanceof StringSetting strSetting && el.isJsonPrimitive()) {
+                                strSetting.setValueSilent(el.getAsString());
                             } else if (setting instanceof ColorSetting colorSetting && el.isJsonObject()) {
                                 JsonObject c = el.getAsJsonObject();
                                 int r = c.has("r") ? c.get("r").getAsInt() : colorSetting.getRed();
@@ -254,6 +257,8 @@ public final class ConfigManager {
                     settingsObj.addProperty(setting.getKey(), numSetting.getValue());
                 } else if (setting instanceof ModeSetting modeSetting) {
                     settingsObj.addProperty(setting.getKey(), modeSetting.getValue());
+                } else if (setting instanceof StringSetting strSetting) {
+                    settingsObj.addProperty(setting.getKey(), strSetting.getString());
                 } else if (setting instanceof ColorSetting colorSetting) {
                     JsonObject colorObj = new JsonObject();
                     colorObj.addProperty("r", colorSetting.getRed());

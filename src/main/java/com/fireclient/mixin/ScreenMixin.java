@@ -1,6 +1,7 @@
 package com.fireclient.mixin;
 
 import com.fireclient.FireClient;
+import com.fireclient.ui.AutoLoginScreen;
 import com.fireclient.ui.CrosshairEditorScreen;
 import com.fireclient.ui.FireClientScreen;
 import com.fireclient.ui.FireHudEditorScreen;
@@ -50,6 +51,7 @@ public abstract class ScreenMixin {
                 || self instanceof FireClientScreen
                 || self instanceof FireHudEditorScreen
                 || self instanceof CrosshairEditorScreen
+                || self instanceof AutoLoginScreen
                 || self instanceof HandledScreen<?>) {
             return;
         }

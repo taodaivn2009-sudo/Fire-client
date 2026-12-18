@@ -6,6 +6,7 @@ import com.fireclient.i18n.LanguageManager;
 import com.fireclient.input.Keybind;
 import com.fireclient.module.Module;
 import com.fireclient.module.ModuleCategory;
+import com.fireclient.module.impl.AutoLoginModule;
 import com.fireclient.module.impl.CrosshairModule;
 import com.fireclient.profile.ProfileManager;
 import com.fireclient.setting.BooleanSetting;
@@ -13,6 +14,7 @@ import com.fireclient.setting.ColorSetting;
 import com.fireclient.setting.ModeSetting;
 import com.fireclient.setting.NumberSetting;
 import com.fireclient.setting.Setting;
+import com.fireclient.setting.StringSetting;
 import com.fireclient.theme.ThemeManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -59,6 +61,7 @@ public final class FireClientScreen extends Screen {
 
     private String newProfileInput = "";
     private boolean profileInputFocused = false;
+    private @Nullable StringSetting focusedStringSetting = null;
 
     private @Nullable Module listeningModule = null;
     private boolean listeningMenuKeybind = false;
@@ -105,6 +108,7 @@ public final class FireClientScreen extends Screen {
     private FireButton lockRetryButton;
     private FireButton lockCloseButton;
     private long lockCopiedUntilMs = 0L;
+    private boolean backgroundRenderedThisFrame = false;
 
     public FireClientScreen(@Nullable Screen parent) {
         this(parent, NavTab.MODS, null);
@@ -191,10 +195,15 @@ public final class FireClientScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        if (this.backgroundRenderedThisFrame) {
+            return;
+        }
+        this.backgroundRenderedThisFrame = true;
+
         FireClient fc = FireClient.getInstance();
         if (this.client != null && this.client.world == null) {
             if (fc != null && fc.getBackgroundManager() != null && fc.getBackgroundManager().isApplyToMenuScreen()) {
-                if (fc.getBackgroundManager().renderCustomBackground(context, this.width, this.height, 0.30f)) {
+                if (fc.getBackgroundManager().renderCustomBackground(context, this.width, this.height, 0.35f)) {
                     return;
                 }
             }
@@ -212,18 +221,26 @@ public final class FireClientScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         computeLayout();
-        this.renderBackground(context, mouseX, mouseY, delta);
-        clickZones.clear();
+        this.backgroundRenderedThisFrame = false;
+        try {
+            this.renderBackground(context, mouseX, mouseY, delta);
+            clickZones.clear();
 
-        FireClient fc = FireClient.getInstance();
-        LanguageManager lang = fc.getLanguageManager();
+            FireClient fc = FireClient.getInstance();
+            LanguageManager lang = fc.getLanguageManager();
 
-        if (!LicenseManager.isAuthorized()) {
-            renderLicenseLockedView(context, mouseX, mouseY, delta, fc, lang);
-            return;
-        }
+            if (!LicenseManager.isAuthorized()) {
+                renderLicenseLockedView(context, mouseX, mouseY, delta, fc, lang);
+                return;
+            }
 
-        setLockButtonsVisible(false);
+            setLockButtonsVisible(false);
+
+            if (activeSettingsModule != null && !LicenseManager.isModuleAllowed(activeSettingsModule.getId())) {
+                activeSettingsModule = null;
+                listeningModule = null;
+                scrollOffset = 0.0;
+            }
 
         renderTopBar(context, mouseX, mouseY, fc, lang);
         renderFloatingTabRow(context, mouseX, mouseY, fc, lang);
@@ -288,7 +305,7 @@ public final class FireClientScreen extends Screen {
             boolean hoverTrack = isInside(mouseX, mouseY, scrollbarHitX, scrollbarTrackY, scrollbarHitW, scrollbarTrackH);
 
             context.fill(barX, scrollbarTrackY, barX + barW, scrollbarTrackY + scrollbarTrackH,
-                    hoverTrack || draggingScrollbar ? 0x99262C3C : 0x661C202C);
+                    hoverTrack || draggingScrollbar ? 0x99381510 : 0x66220B09);
             int thumbCol = draggingScrollbar
                     ? FireTheme.accentBright()
                     : (hoverThumb ? FireTheme.accentBright() : FireTheme.accent());
@@ -300,6 +317,9 @@ public final class FireClientScreen extends Screen {
         }
 
         super.render(context, mouseX, mouseY, delta);
+        } finally {
+            this.backgroundRenderedThisFrame = false;
+        }
     }
 
     private void renderLicenseLockedView(
@@ -634,7 +654,12 @@ public final class FireClientScreen extends Screen {
         int pad = contentPad;
         int catGap = 4;
 
-        ModuleCategory[] cats = ModuleCategory.values();
+        List<ModuleCategory> visibleCats = getVisibleCategories(fc);
+        if (!visibleCats.contains(selectedCategory)) {
+            selectedCategory = ModuleCategory.ALL;
+            scrollOffset = 0.0;
+        }
+        ModuleCategory[] cats = visibleCats.toArray(new ModuleCategory[0]);
         int[] catWidths = new int[cats.length];
         int totalCatW = 0;
         for (int i = 0; i < cats.length; i++) {
@@ -650,7 +675,7 @@ public final class FireClientScreen extends Screen {
         int cx = bx + pad;
 
         int availRow1W = bw - pad * 2;
-        if (totalCatW > availRow1W) {
+        if (cats.length > 0 && totalCatW > availRow1W) {
             int perCat = Math.max(22, (availRow1W - catGap * (cats.length - 1)) / cats.length);
             for (int i = 0; i < cats.length; i++) {
                 catWidths[i] = perCat;
@@ -747,9 +772,18 @@ public final class FireClientScreen extends Screen {
 
         List<Module> filtered = getFilteredModules(fc, lang);
         if (filtered.isEmpty()) {
-            String empty = lang.tr("fireclient.ui.no_modules_match");
-            context.drawCenteredTextWithShadow(this.textRenderer, empty, bodyX + bodyW / 2, bodyY + 36, FireTheme.textSecondary());
-            contentTotalHeight = 80;
+            int totalAllowed = countAllowedModules(fc);
+            if (totalAllowed == 0) {
+                String heading = this.textRenderer.trimToWidth(lang.tr("fireclient.license.no_modules_granted"), Math.max(100, bodyW - 24));
+                String hint = this.textRenderer.trimToWidth(lang.tr("fireclient.license.no_modules_hint"), Math.max(100, bodyW - 24));
+                context.drawCenteredTextWithShadow(this.textRenderer, heading, bodyX + bodyW / 2, bodyY + 34, FireTheme.FLAME_GOLD);
+                context.drawCenteredTextWithShadow(this.textRenderer, hint, bodyX + bodyW / 2, bodyY + 50, FireTheme.textSecondary());
+                contentTotalHeight = 90;
+            } else {
+                String empty = lang.tr("fireclient.ui.no_modules_match");
+                context.drawCenteredTextWithShadow(this.textRenderer, empty, bodyX + bodyW / 2, bodyY + 36, FireTheme.textSecondary());
+                contentTotalHeight = 80;
+            }
             return;
         }
 
@@ -778,10 +812,52 @@ public final class FireClientScreen extends Screen {
         contentTotalHeight = Math.max(0, totalEnd - (bodyY - (int) Math.round(scrollOffset)));
     }
 
+    private int countAllowedModules(FireClient fc) {
+        int count = 0;
+        for (Module m : fc.getModuleManager().getModules()) {
+            if (LicenseManager.isModuleAllowed(m.getId())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private List<ModuleCategory> getVisibleCategories(FireClient fc) {
+        List<ModuleCategory> visible = new ArrayList<>();
+        visible.add(ModuleCategory.ALL);
+        for (ModuleCategory cat : ModuleCategory.values()) {
+            if (cat == ModuleCategory.ALL) {
+                continue;
+            }
+            boolean hasAny = false;
+            for (Module m : fc.getModuleManager().getModules()) {
+                if (!LicenseManager.isModuleAllowed(m.getId())) {
+                    continue;
+                }
+                if (cat == ModuleCategory.HUD) {
+                    if (m instanceof com.fireclient.module.HudModule) {
+                        hasAny = true;
+                        break;
+                    }
+                } else if (m.getCategory() == cat) {
+                    hasAny = true;
+                    break;
+                }
+            }
+            if (hasAny) {
+                visible.add(cat);
+            }
+        }
+        return visible;
+    }
+
     private List<Module> getFilteredModules(FireClient fc, LanguageManager lang) {
         List<Module> out = new ArrayList<>();
         String q = searchQuery.trim().toLowerCase(Locale.ROOT);
         for (Module m : fc.getModuleManager().getModules()) {
+            if (!LicenseManager.isModuleAllowed(m.getId())) {
+                continue;
+            }
             if (selectedCategory == ModuleCategory.HUD) {
                 if (!(m instanceof com.fireclient.module.HudModule)) {
                     continue;
@@ -1324,6 +1400,7 @@ public final class FireClientScreen extends Screen {
         addZone(innerX, curY, backW, topH, true, () -> {
             activeSettingsModule = null;
             listeningModule = null;
+            focusedStringSetting = null;
             scrollOffset = 0.0;
         });
 
@@ -1417,6 +1494,56 @@ public final class FireClientScreen extends Screen {
             curY += previewH + 8;
         }
 
+        if (module instanceof AutoLoginModule autoLogin) {
+            int cardH = 82;
+            FireTheme.drawPanel(context, innerX, curY, innerW, cardH, FireTheme.bgCard(), FireTheme.border());
+
+            int savedCount = autoLogin.getStorage().getEntryCount();
+            context.drawTextWithShadow(
+                    this.textRenderer,
+                    this.textRenderer.trimToWidth(lang.tr("fireclient.autologin.saved_summary", savedCount), innerW - 20),
+                    innerX + 10,
+                    curY + 9,
+                    FireTheme.FLAME_GOLD
+            );
+            context.drawTextWithShadow(
+                    this.textRenderer,
+                    this.textRenderer.trimToWidth(lang.tr("fireclient.autologin.settings_hint"), innerW - 20),
+                    innerX + 10,
+                    curY + 23,
+                    FireTheme.textSecondary()
+            );
+            context.drawTextWithShadow(
+                    this.textRenderer,
+                    this.textRenderer.trimToWidth(lang.tr("fireclient.autologin.keybind_hint"), innerW - 20),
+                    innerX + 10,
+                    curY + 35,
+                    FireTheme.textMuted()
+            );
+
+            String openLabel = lang.tr("fireclient.autologin.open_manager");
+            int btnW = Math.min(innerW - 20, Math.max(120, this.textRenderer.getWidth(openLabel) + 24));
+            int btnH = 22;
+            int btnX = innerX + 10;
+            int btnY = curY + cardH - btnH - 10;
+            boolean btnHov = inViewport && isInside(mouseX, mouseY, btnX, btnY, btnW, btnH);
+            FireTheme.drawInfernalButton(context, btnX, btnY, btnW, btnH, btnHov ? 1.0f : 0.0f, true, false, false);
+            context.drawCenteredTextWithShadow(
+                    this.textRenderer,
+                    this.textRenderer.trimToWidth(openLabel, Math.max(24, btnW - 8)),
+                    btnX + btnW / 2,
+                    btnY + 7,
+                    0xFFFFFFFF
+            );
+            addZone(btnX, btnY, btnW, btnH, true, () -> {
+                if (this.client != null) {
+                    this.client.setScreen(new AutoLoginScreen(this, autoLogin));
+                }
+            });
+
+            curY += cardH + 8;
+        }
+
         for (Setting<?> setting : module.getSettings()) {
             if (!setting.isVisible()) {
                 continue;
@@ -1431,6 +1558,8 @@ public final class FireClientScreen extends Screen {
                 curY = renderNumberSetting(context, mouseX, mouseY, innerX, curY, innerW, numSetting, lang);
             } else if (setting instanceof ColorSetting colorSetting) {
                 curY = renderColorSetting(context, mouseX, mouseY, innerX, curY, innerW, colorSetting, lang);
+            } else if (setting instanceof StringSetting strSetting) {
+                curY = renderStringSetting(context, mouseX, mouseY, innerX, curY, innerW, strSetting, lang);
             }
             curY += 7;
         }
@@ -1534,6 +1663,74 @@ public final class FireClientScreen extends Screen {
             draggingSliderX = sliderX;
             draggingSliderW = sliderW;
             setting.setFromNormalized((clickX - sliderX) / (double) sliderW);
+        });
+
+        return y + rowH;
+    }
+
+    private int renderStringSetting(
+            DrawContext context,
+            int mouseX,
+            int mouseY,
+            int x,
+            int y,
+            int w,
+            StringSetting setting,
+            LanguageManager lang
+    ) {
+        boolean inViewport = isInside(mouseX, mouseY, scrollAreaX, scrollAreaY, scrollAreaW, scrollAreaH);
+        int rowH = 30;
+        FireTheme.drawPanel(context, x, y, w, rowH, FireTheme.bgCard(), FireTheme.border());
+
+        int inputW = Math.min(200, Math.max(100, w / 2 - 12));
+        int inputH = 18;
+        int inputX = x + w - inputW - 8;
+        int inputY = y + 6;
+        int maxLabelW = Math.max(40, inputX - (x + 10) - 8);
+        context.drawTextWithShadow(
+                this.textRenderer,
+                this.textRenderer.trimToWidth(lang.tr(setting.getNameKey()), maxLabelW),
+                x + 10,
+                y + 11,
+                FireTheme.textPrimary()
+        );
+
+        boolean focused = focusedStringSetting == setting;
+        boolean hovered = inViewport && isInside(mouseX, mouseY, inputX, inputY, inputW, inputH);
+        int boxBg = FireTheme.isDark() ? 0xE6110606 : 0xF2F7EDE6;
+        int boxBorder = focused
+                ? FireTheme.FLAME_GOLD
+                : (hovered ? FireTheme.accentBright() : FireTheme.border());
+        context.fill(inputX, inputY, inputX + inputW, inputY + inputH, boxBg);
+        context.drawBorder(inputX, inputY, inputW, inputH, boxBorder);
+
+        String value = setting.getString();
+        boolean blink = focused && ((System.currentTimeMillis() / 480L) % 2L == 0L);
+        String display = value + (blink ? "_" : "");
+        if (display.isEmpty()) {
+            String hint = setting.getDefaultValue() != null ? setting.getDefaultValue() : "";
+            context.drawTextWithShadow(
+                    this.textRenderer,
+                    this.textRenderer.trimToWidth(hint, Math.max(16, inputW - 10)),
+                    inputX + 5,
+                    inputY + 5,
+                    FireTheme.textMuted()
+            );
+        } else {
+            String trimmed = this.textRenderer.trimToWidth(display, Math.max(16, inputW - 10), true);
+            context.drawTextWithShadow(
+                    this.textRenderer,
+                    trimmed,
+                    inputX + 5,
+                    inputY + 5,
+                    focused ? 0xFFFFFFFF : FireTheme.textPrimary()
+            );
+        }
+
+        addZone(inputX, inputY, inputW, inputH, true, () -> {
+            focusedStringSetting = setting;
+            searchFocused = false;
+            profileInputFocused = false;
         });
 
         return y + rowH;
@@ -1720,6 +1917,15 @@ public final class FireClientScreen extends Screen {
                 return true;
             }
         }
+        if (focusedStringSetting != null && !isListeningForKeybind() && activeTab == NavTab.MODS && activeSettingsModule != null) {
+            if (!Character.isISOControl(chr)) {
+                String current = focusedStringSetting.getString();
+                if (current.length() < focusedStringSetting.getMaxLength()) {
+                    focusedStringSetting.setValue(current + chr);
+                }
+                return true;
+            }
+        }
         return super.charTyped(chr, modifiers);
     }
 
@@ -1773,7 +1979,20 @@ public final class FireClientScreen extends Screen {
                 }
             }
         }
-        if (!searchFocused && !profileInputFocused && lastMaxScroll > 0) {
+        if (focusedStringSetting != null && activeTab == NavTab.MODS && activeSettingsModule != null) {
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+                String current = focusedStringSetting.getString();
+                if (!current.isEmpty()) {
+                    focusedStringSetting.setValue(current.substring(0, current.length() - 1));
+                }
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                focusedStringSetting = null;
+                return true;
+            }
+        }
+        if (!searchFocused && !profileInputFocused && focusedStringSetting == null && lastMaxScroll > 0) {
             if (keyCode == GLFW.GLFW_KEY_DOWN) {
                 scrollOffset = Math.min(lastMaxScroll, scrollOffset + 28.0);
                 return true;
@@ -1794,6 +2013,7 @@ public final class FireClientScreen extends Screen {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             if (activeSettingsModule != null) {
                 activeSettingsModule = null;
+                focusedStringSetting = null;
                 scrollOffset = 0.0;
                 playClickSound();
                 return true;
@@ -1829,6 +2049,7 @@ public final class FireClientScreen extends Screen {
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             searchFocused = false;
             profileInputFocused = false;
+            focusedStringSetting = null;
 
             if (lastMaxScroll > 0 && scrollbarTrackH > 0
                     && isInside(mouseX, mouseY, scrollbarHitX, scrollbarTrackY, scrollbarHitW, scrollbarTrackH)) {

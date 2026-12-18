@@ -30,6 +30,7 @@ public final class FireHudEditorScreen extends Screen {
     private @Nullable HudModule draggingModule = null;
     private int dragOffsetX = 0;
     private int dragOffsetY = 0;
+    private boolean backgroundRenderedThisFrame = false;
 
     public FireHudEditorScreen(@Nullable Screen parent) {
         super(Text.literal("FireClient HUD Editor"));
@@ -38,6 +39,20 @@ public final class FireHudEditorScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        if (this.backgroundRenderedThisFrame) {
+            return;
+        }
+        this.backgroundRenderedThisFrame = true;
+
+        if (this.client != null && this.client.world == null) {
+            if (FireTheme.isDark()) {
+                context.fillGradient(0, 0, this.width, this.height, 0xFF0C0204, 0xFF210706);
+                context.fillGradient(0, this.height / 2, this.width, this.height, 0x00FF4D08, 0x36FF4D08);
+            } else {
+                context.fillGradient(0, 0, this.width, this.height, 0xFFF5ECE4, 0xFFEBDDD2);
+            }
+            return;
+        }
         context.fill(0, 0, this.width, this.height, FireTheme.isDark() ? 0x45080A10 : 0x45CBD5E1);
     }
 
@@ -73,18 +88,25 @@ public final class FireHudEditorScreen extends Screen {
             }
             return;
         }
-        this.renderBackground(context, mouseX, mouseY, delta);
-        actionBoxes.clear();
+        this.backgroundRenderedThisFrame = false;
+        try {
+            this.renderBackground(context, mouseX, mouseY, delta);
+            actionBoxes.clear();
 
-        MinecraftClient mc = this.client;
-        FireClient fc = FireClient.getInstance();
-        if (mc == null || fc == null) {
-            return;
-        }
-        LanguageManager lang = fc.getLanguageManager();
+            MinecraftClient mc = this.client;
+            FireClient fc = FireClient.getInstance();
+            if (mc == null || fc == null) {
+                return;
+            }
+            LanguageManager lang = fc.getLanguageManager();
 
-        // 1. Render every enabled HUD widget with interactive Feather-style drag frame
+        // 1. Render every allowed & enabled HUD widget with interactive Feather-style drag frame
+        boolean hasAnyAllowedHud = false;
         for (HudModule hud : fc.getModuleManager().getHudModules()) {
+            if (!LicenseManager.isModuleAllowed(hud.getId())) {
+                continue;
+            }
+            hasAnyAllowedHud = true;
             if (!hud.isEnabled()) {
                 continue;
             }
@@ -206,10 +228,15 @@ public final class FireHudEditorScreen extends Screen {
             }
         }
 
-        String hint = this.textRenderer.trimToWidth(lang.tr("fireclient.ui.hud_drag_hint"), Math.max(100, this.width - 20));
-        context.drawCenteredTextWithShadow(this.textRenderer, hint, cx, this.height - 15, FireTheme.textSecondary());
+        String hintKey = hasAnyAllowedHud ? "fireclient.ui.hud_drag_hint" : "fireclient.license.no_hud_modules";
+        String hint = this.textRenderer.trimToWidth(lang.tr(hintKey), Math.max(100, this.width - 20));
+        context.drawCenteredTextWithShadow(this.textRenderer, hint, cx, this.height - 15,
+                hasAnyAllowedHud ? FireTheme.textSecondary() : FireTheme.FLAME_GOLD);
 
         super.render(context, mouseX, mouseY, delta);
+        } finally {
+            this.backgroundRenderedThisFrame = false;
+        }
     }
 
     @Override
@@ -220,7 +247,7 @@ public final class FireHudEditorScreen extends Screen {
             List<HudModule> huds = fc.getModuleManager().getHudModules();
             for (int i = huds.size() - 1; i >= 0; i--) {
                 HudModule hud = huds.get(i);
-                if (!hud.isEnabled()) {
+                if (!LicenseManager.isModuleAllowed(hud.getId()) || !hud.isEnabled()) {
                     continue;
                 }
                 int[] box = computeWidgetBox(hud, mc);
@@ -256,7 +283,7 @@ public final class FireHudEditorScreen extends Screen {
         List<HudModule> huds = fc.getModuleManager().getHudModules();
         for (int i = huds.size() - 1; i >= 0; i--) {
             HudModule hud = huds.get(i);
-            if (!hud.isEnabled()) {
+            if (!LicenseManager.isModuleAllowed(hud.getId()) || !hud.isEnabled()) {
                 continue;
             }
             int[] box = computeWidgetBox(hud, mc);

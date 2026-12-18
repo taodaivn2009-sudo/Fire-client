@@ -1,6 +1,8 @@
 package com.fireclient.mixin;
 
 import com.fireclient.FireClient;
+import com.fireclient.auth.LicenseManager;
+import com.fireclient.module.impl.ScrollableTooltipsModule;
 import com.fireclient.module.impl.ZoomModule;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.Mouse;
@@ -14,7 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Handles Mouse 4/5 & button keybinds (strictly when currentScreen == null),
- * scroll-wheel zoom adjustment, and proportional sensitivity scaling while zoomed.
+ * scroll-wheel zoom adjustment, proportional sensitivity scaling while zoomed,
+ * and vertical mouse-wheel scrolling for tall item tooltips in GUI screens.
  */
 @Mixin(Mouse.class)
 public abstract class MouseMixin {
@@ -51,18 +54,30 @@ public abstract class MouseMixin {
         if (this.client == null || this.client.getWindow() == null) {
             return;
         }
-        if (window != this.client.getWindow().getHandle()
-                || this.client.currentScreen != null
-                || this.client.player == null
-                || this.client.world == null) {
+        if (window != this.client.getWindow().getHandle() || vertical == 0.0) {
             return;
         }
         FireClient fc = FireClient.getInstance();
         if (fc == null || fc.getModuleManager() == null) {
             return;
         }
+
+        // Scrollable Tooltips when a GUI screen is open
+        if (this.client.currentScreen != null) {
+            if (LicenseManager.isAuthorized()) {
+                ScrollableTooltipsModule scrollable = fc.getModuleManager().getModule(ScrollableTooltipsModule.class);
+                if (scrollable != null && scrollable.onScreenScroll(vertical)) {
+                    ci.cancel();
+                }
+            }
+            return;
+        }
+
+        if (this.client.player == null || this.client.world == null) {
+            return;
+        }
         ZoomModule zoom = fc.getModuleManager().getModule(ZoomModule.class);
-        if (zoom != null && zoom.isZoomActive() && zoom.isScrollZoomEnabled() && vertical != 0.0) {
+        if (zoom != null && zoom.isZoomActive() && zoom.isScrollZoomEnabled()) {
             zoom.onScroll(vertical);
             ci.cancel();
         }

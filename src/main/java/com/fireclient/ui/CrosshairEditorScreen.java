@@ -1,6 +1,7 @@
 package com.fireclient.ui;
 
 import com.fireclient.FireClient;
+import com.fireclient.auth.LicenseManager;
 import com.fireclient.i18n.LanguageManager;
 import com.fireclient.module.impl.CrosshairModule;
 import com.fireclient.setting.ColorSetting;
@@ -55,6 +56,7 @@ public final class CrosshairEditorScreen extends Screen {
     private boolean draggingScale = false;
     private int activeSliderX = 0;
     private int activeSliderW = 1;
+    private boolean backgroundRenderedThisFrame = false;
 
     public CrosshairEditorScreen(@Nullable Screen parent, CrosshairModule crosshair) {
         super(Text.literal("Custom Crosshair Editor"));
@@ -97,24 +99,43 @@ public final class CrosshairEditorScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        if (this.backgroundRenderedThisFrame) {
+            return;
+        }
+        this.backgroundRenderedThisFrame = true;
+
         FireClient fc = FireClient.getInstance();
-        if (this.client != null && this.client.world == null && fc != null && fc.getBackgroundManager() != null
-                && fc.getBackgroundManager().isApplyToMenuScreen()) {
-            if (fc.getBackgroundManager().renderCustomBackground(context, this.width, this.height, 0.35f)) {
-                return;
+        if (this.client != null && this.client.world == null) {
+            if (fc != null && fc.getBackgroundManager() != null && fc.getBackgroundManager().isApplyToMenuScreen()) {
+                if (fc.getBackgroundManager().renderCustomBackground(context, this.width, this.height, 0.35f)) {
+                    return;
+                }
             }
+            if (FireTheme.isDark()) {
+                context.fillGradient(0, 0, this.width, this.height, 0xFF0C0204, 0xFF210706);
+                context.fillGradient(0, this.height / 2, this.width, this.height, 0x00FF4D08, 0x36FF4D08);
+            } else {
+                context.fillGradient(0, 0, this.width, this.height, 0xFFF5ECE4, 0xFFEBDDD2);
+            }
+            return;
         }
         context.fill(0, 0, this.width, this.height, FireTheme.bgBackdrop());
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        if (!LicenseManager.isModuleAllowed(crosshair.getId())) {
+            close();
+            return;
+        }
         computeLayout();
-        this.renderBackground(context, mouseX, mouseY, delta);
-        clickZones.clear();
+        this.backgroundRenderedThisFrame = false;
+        try {
+            this.renderBackground(context, mouseX, mouseY, delta);
+            clickZones.clear();
 
-        FireClient fc = FireClient.getInstance();
-        LanguageManager lang = fc.getLanguageManager();
+            FireClient fc = FireClient.getInstance();
+            LanguageManager lang = fc.getLanguageManager();
 
         // Main Infernal Obsidian Modal Container
         FireTheme.drawChamferedPanel(
@@ -319,6 +340,9 @@ public final class CrosshairEditorScreen extends Screen {
         context.drawCenteredTextWithShadow(this.textRenderer, hint, modalX + modalW / 2, modalY + modalH - 14, FireTheme.textMuted());
 
         super.render(context, mouseX, mouseY, delta);
+        } finally {
+            this.backgroundRenderedThisFrame = false;
+        }
     }
 
     private void renderPixelGrid(DrawContext context, int mouseX, int mouseY, LanguageManager lang) {

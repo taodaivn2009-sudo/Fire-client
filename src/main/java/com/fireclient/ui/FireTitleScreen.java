@@ -45,6 +45,7 @@ public final class FireTitleScreen extends Screen {
     private int lockCardH;
     private boolean lockCardCompact = false;
     private long copiedFeedbackUntilMs = 0L;
+    private boolean backgroundRenderedThisFrame = false;
 
     public FireTitleScreen() {
         super(Text.literal("FireClient"));
@@ -259,6 +260,11 @@ public final class FireTitleScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        if (this.backgroundRenderedThisFrame) {
+            return;
+        }
+        this.backgroundRenderedThisFrame = true;
+
         FireClient fc = FireClient.getInstance();
         if (fc != null && fc.getBackgroundManager() != null) {
             if (fc.getBackgroundManager().renderCustomBackground(context, this.width, this.height, 0.0f)) {
@@ -270,36 +276,41 @@ public final class FireTitleScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
-        topBarZones.clear();
+        this.backgroundRenderedThisFrame = false;
+        try {
+            this.renderBackground(context, mouseX, mouseY, delta);
+            topBarZones.clear();
 
-        FireClient fc = FireClient.getInstance();
-        LanguageManager lang = fc.getLanguageManager();
+            FireClient fc = FireClient.getInstance();
+            LanguageManager lang = fc.getLanguageManager();
 
-        // Top-right quick utility bar (Profile, Background shortcut, Mod Menu, Language, Options)
-        renderTopRightBar(context, mouseX, mouseY, fc, lang);
+            // Top-right quick utility bar (Profile, Background shortcut, Mod Menu, Language, Options)
+            renderTopRightBar(context, mouseX, mouseY, fc, lang);
 
-        // Centered blazing FIRE CLIENT title header
-        FireTheme.drawFieryTitleBanner(context, this.textRenderer, this.width / 2, emblemCenterY, brandScale);
+            // Centered blazing FIRE CLIENT title header
+            FireTheme.drawFieryTitleBanner(context, this.textRenderer, this.width / 2, emblemCenterY, brandScale);
 
-        syncLockControls(lang);
+            syncLockControls(lang);
 
-        // Compact FireClient license lock card background before buttons
-        if (!LicenseManager.isAuthorized()) {
-            renderCompactLicenseCard(context, lang);
-        }
+            // Compact FireClient license lock card background before buttons
+            if (!LicenseManager.isAuthorized()) {
+                renderCompactLicenseCard(context, lang);
+            }
 
-        // Render buttons
-        super.render(context, mouseX, mouseY, delta);
+            // Render buttons
+            super.render(context, mouseX, mouseY, delta);
 
-        // Quiet bottom watermark & copyright
-        int footerY = this.height - 12;
-        String watermark = lang.tr("fireclient.watermark");
-        context.drawTextWithShadow(this.textRenderer, watermark, 8, footerY, FireTheme.TEXT_MUTED);
-        String copyright = lang.tr("fireclient.copyright");
-        int copyrightW = this.textRenderer.getWidth(copyright);
-        if (8 + this.textRenderer.getWidth(watermark) + 12 < this.width - copyrightW - 8) {
-            context.drawTextWithShadow(this.textRenderer, copyright, this.width - copyrightW - 8, footerY, FireTheme.TEXT_MUTED);
+            // Quiet bottom watermark & copyright
+            int footerY = this.height - 12;
+            String watermark = lang.tr("fireclient.watermark");
+            context.drawTextWithShadow(this.textRenderer, watermark, 8, footerY, FireTheme.TEXT_MUTED);
+            String copyright = lang.tr("fireclient.copyright");
+            int copyrightW = this.textRenderer.getWidth(copyright);
+            if (8 + this.textRenderer.getWidth(watermark) + 12 < this.width - copyrightW - 8) {
+                context.drawTextWithShadow(this.textRenderer, copyright, this.width - copyrightW - 8, footerY, FireTheme.TEXT_MUTED);
+            }
+        } finally {
+            this.backgroundRenderedThisFrame = false;
         }
     }
 

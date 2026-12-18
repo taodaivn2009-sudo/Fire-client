@@ -1,8 +1,12 @@
 package com.fireclient.auth;
 
 import com.fireclient.FireClient;
+import com.fireclient.ui.AutoLoginScreen;
+import com.fireclient.ui.CrosshairEditorScreen;
+import com.fireclient.ui.FireClientScreen;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -30,7 +34,9 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -80,6 +86,8 @@ public final class LicenseManager {
     private static volatile String reason = "CHECKING";
     private static volatile String currentUuid = "";
     private static volatile String currentUsername = "";
+    private static volatile boolean allowAllModules = false;
+    private static volatile Set<String> allowedModules = Set.of();
 
     private LicenseManager() {
     }
@@ -87,6 +95,16 @@ public final class LicenseManager {
     public static boolean isAuthorized() {
         Status s = status;
         return s == Status.AUTHORIZED || s == Status.AUTHORIZED_OFFLINE_CACHE;
+    }
+
+    public static boolean isModuleAllowed(String moduleId) {
+        if (!isAuthorized() || moduleId == null) {
+            return false;
+        }
+        if (allowAllModules) {
+            return true;
+        }
+        return allowedModules.contains(moduleId.toLowerCase(Locale.ROOT));
     }
 
     public static boolean isOfflineCached() {
@@ -327,10 +345,15 @@ public final class LicenseManager {
             }
 
             if (authorized) {
+                ModuleGrant grant = parseModulesGrant(obj);
+                allowAllModules = grant.allowAll();
+                allowedModules = grant.modules();
                 status = Status.AUTHORIZED;
                 reason = "AUTHORIZED";
-                saveVerifiedCache(username, currentUuid);
-                LOGGER.info("FireClient license verified online for {} (uuid={})", username, currentUuid);
+                saveVerifiedCache(username, currentUuid, grant.allowAll(), grant.modules());
+                dispatchPermissionEnforcement();
+                LOGGER.info("FireClient license verified online for {} (uuid={}, modules={})",
+                        username, currentUuid, grant.allowAll() ? "*" : grant.modules().size());
             } else {
                 Status mapped = mapWorkerReason(workerReason);
                 String finalReason = workerReason.isBlank() ? mapped.name() : workerReason.toUpperCase(Locale.ROOT);
@@ -377,18 +400,73 @@ public final class LicenseManager {
     }
 
     private static void handleNetworkFailure(String username) {
-        if (hasVerifiedOfflineCache(username)) {
+        ModuleGrant cachedGrant = readVerifiedOfflineCache(username);
+        if (cachedGrant != null) {
+            allowAllModules = cachedGrant.allowAll();
+            allowedModules = cachedGrant.modules();
             status = Status.AUTHORIZED_OFFLINE_CACHE;
             reason = "AUTHORIZED_OFFLINE_CACHE";
-            LOGGER.info("Network unreachable; unlocked FireClient via verified username cache for {}", username);
+            dispatchPermissionEnforcement();
+            LOGGER.info("Network unreachable; unlocked FireClient via verified username cache for {} (modules={})",
+                    username, cachedGrant.allowAll() ? "*" : cachedGrant.modules().size());
         } else {
             setLocked(Status.NETWORK_ERROR, "NETWORK_ERROR");
         }
     }
 
     private static void setLocked(Status newStatus, String newReason) {
+        allowAllModules = false;
+        allowedModules = Set.of();
         status = newStatus;
         reason = newReason != null ? newReason : newStatus.name();
+        dispatchPermissionEnforcement();
+    }
+
+    private static ModuleGrant parseModulesGrant(JsonObject obj) {
+        if (obj == null || !obj.has("modules") || obj.get("modules").isJsonNull() || !obj.get("modules").isJsonArray()) {
+            return new ModuleGrant(true, Set.of());
+        }
+        JsonArray arr = obj.getAsJsonArray("modules");
+        Set<String> parsed = new LinkedHashSet<>();
+        for (JsonElement el : arr) {
+            if (el == null || !el.isJsonPrimitive()) {
+                continue;
+            }
+            String token = el.getAsString();
+            if (token == null) {
+                continue;
+            }
+            String clean = token.trim().toLowerCase(Locale.ROOT);
+            if (clean.isEmpty()) {
+                continue;
+            }
+            if ("*".equals(clean)) {
+                return new ModuleGrant(true, Set.of());
+            }
+            parsed.add(clean);
+        }
+        return new ModuleGrant(false, Set.copyOf(parsed));
+    }
+
+    private static void dispatchPermissionEnforcement() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null) {
+            return;
+        }
+        mc.execute(() -> {
+            FireClient fc = FireClient.getInstance();
+            if (fc != null && fc.getModuleManager() != null) {
+                fc.getModuleManager().enforceModulePermissions(mc);
+            }
+            if (mc.currentScreen instanceof CrosshairEditorScreen && !isModuleAllowed("crosshair")) {
+                mc.setScreen(new FireClientScreen(null));
+            } else if (mc.currentScreen instanceof AutoLoginScreen && !isModuleAllowed("auto_login")) {
+                mc.setScreen(new FireClientScreen(null));
+            }
+        });
+    }
+
+    private record ModuleGrant(boolean allowAll, Set<String> modules) {
     }
 
     private static Status mapWorkerReason(String rawReason) {
@@ -436,37 +514,38 @@ public final class LicenseManager {
         }
     }
 
-    private static synchronized boolean hasVerifiedOfflineCache(String username) {
+    private static synchronized ModuleGrant readVerifiedOfflineCache(String username) {
         if (username == null || username.isBlank()) {
-            return false;
+            return null;
         }
         Path path = getCachePath();
         if (path == null || !Files.exists(path)) {
-            return false;
+            return null;
         }
         try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             JsonElement parsed = JsonParser.parseReader(reader);
             if (!parsed.isJsonObject()) {
-                return false;
+                return null;
             }
             JsonObject root = parsed.getAsJsonObject();
             String key = username.trim().toLowerCase(Locale.ROOT);
             if (root.has("verifiedUsers") && root.get("verifiedUsers").isJsonObject()) {
                 JsonObject users = root.getAsJsonObject("verifiedUsers");
                 if (users.has(key) && users.get(key).isJsonObject()) {
-                    return true;
+                    return parseModulesGrant(users.getAsJsonObject(key));
                 }
             }
-            if (root.has("verifiedUsername") && root.get("verifiedUsername").isJsonPrimitive()) {
-                return key.equals(root.get("verifiedUsername").getAsString().trim().toLowerCase(Locale.ROOT));
+            if (root.has("verifiedUsername") && root.get("verifiedUsername").isJsonPrimitive()
+                    && key.equals(root.get("verifiedUsername").getAsString().trim().toLowerCase(Locale.ROOT))) {
+                return new ModuleGrant(true, Set.of());
             }
         } catch (Exception e) {
             LOGGER.warn("Could not read FireClient license cache.");
         }
-        return false;
+        return null;
     }
 
-    private static synchronized void saveVerifiedCache(String username, String uuid) {
+    private static synchronized void saveVerifiedCache(String username, String uuid, boolean allowAll, Set<String> modules) {
         if (username == null || username.isBlank()) {
             return;
         }
@@ -489,6 +568,17 @@ public final class LicenseManager {
             entry.addProperty("username", username.trim());
             entry.addProperty("uuid", normalizeUuid(uuid));
             entry.addProperty("verifiedAt", System.currentTimeMillis());
+            JsonArray modArr = new JsonArray();
+            if (allowAll) {
+                modArr.add("*");
+            } else if (modules != null) {
+                for (String modId : modules) {
+                    if (modId != null && !modId.isBlank()) {
+                        modArr.add(modId.toLowerCase(Locale.ROOT));
+                    }
+                }
+            }
+            entry.add("modules", modArr);
 
             users.add(key, entry);
             root.add("verifiedUsers", users);
