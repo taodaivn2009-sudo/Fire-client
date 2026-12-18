@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.math.BigInteger;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -26,6 +27,8 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.UUID;
@@ -200,6 +203,7 @@ public final class LicenseManager {
 
         Session session = mc.getSession();
         if (session == null) {
+            LOGGER.warn("FireClient license check aborted: MinecraftClient.getSession() returned null.");
             setLocked(Status.CRACKED_OR_INVALID, "CRACKED_OR_INVALID");
             return;
         }
@@ -211,41 +215,53 @@ public final class LicenseManager {
         currentUsername = username != null ? username : "";
         currentUuid = profileUuid != null ? normalizeUuid(profileUuid.toString()) : "";
 
-        if (username == null || username.isBlank()
-                || profileUuid == null
-                || accessToken == null || accessToken.isBlank()
-                || "0".equals(accessToken)) {
-            LOGGER.info("FireClient session missing valid Mojang credentials; marking CRACKED_OR_INVALID.");
+        if (profileUuid == null) {
+            LOGGER.warn("FireClient license check: session.getUuidOrNull() is null for username={}; marking CRACKED_OR_INVALID.", currentUsername);
+            setLocked(Status.CRACKED_OR_INVALID, "CRACKED_OR_INVALID");
+            return;
+        }
+
+        if (username == null || username.isBlank()) {
+            LOGGER.warn("FireClient license check: session.getUsername() is blank for uuid={}; marking CRACKED_OR_INVALID.", currentUuid);
+            setLocked(Status.CRACKED_OR_INVALID, "CRACKED_OR_INVALID");
+            return;
+        }
+
+        if (accessToken == null || accessToken.isBlank() || "0".equals(accessToken)) {
+            LOGGER.warn("FireClient license check: missing/offline session token for username={} (uuid={}); marking CRACKED_OR_INVALID.", username, currentUuid);
             setLocked(Status.CRACKED_OR_INVALID, "CRACKED_OR_INVALID");
             return;
         }
 
         MinecraftSessionService sessionService = mc.getSessionService();
         if (sessionService == null) {
+            LOGGER.warn("FireClient license check: MinecraftClient.getSessionService() returned null.");
             setLocked(Status.CRACKED_OR_INVALID, "CRACKED_OR_INVALID");
             return;
         }
 
-        // Step 2: Generate a random, single-use serverId
-        String serverId = "fc_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+        // Step 2: Generate a pure hex SHA-1 serverId compatible with Mojang Session Server (no underscores or special chars)
+        String serverId = generateMojangServerId();
+        LOGGER.info("Starting FireClient license check for username={}, uuid={}, serverId={}", username, currentUuid, serverId);
 
-        // Step 3: Verify account ownership directly with Mojang (accessToken never leaves Mojang call)
+        // Step 3: Verify account ownership directly with Mojang (accessToken NEVER leaves this Mojang call)
         try {
             sessionService.joinServer(profileUuid, accessToken, serverId);
+            LOGGER.info("Mojang joinServer succeeded for username={} (serverId={})", username, serverId);
         } catch (AuthenticationUnavailableException e) {
-            LOGGER.warn("Mojang session server unavailable during license verification.");
+            LOGGER.warn("Mojang joinServer failed with {}: {}", e.getClass().getSimpleName(), sanitizeMessage(e.getMessage(), accessToken));
             handleNetworkFailure(username);
             return;
         } catch (AuthenticationException e) {
+            LOGGER.warn("Mojang joinServer threw {}: {}", e.getClass().getSimpleName(), sanitizeMessage(e.getMessage(), accessToken));
             if (isNetworkCause(e)) {
-                LOGGER.warn("Network failure while contacting Mojang session server.");
                 handleNetworkFailure(username);
             } else {
-                LOGGER.info("Mojang joinServer rejected session; marking CRACKED_OR_INVALID.");
                 setLocked(Status.CRACKED_OR_INVALID, "CRACKED_OR_INVALID");
             }
             return;
         } catch (Exception e) {
+            LOGGER.warn("Mojang joinServer threw unexpected {}: {}", e.getClass().getSimpleName(), sanitizeMessage(e.getMessage(), accessToken));
             if (isNetworkCause(e)) {
                 handleNetworkFailure(username);
             } else {
@@ -254,7 +270,7 @@ public final class LicenseManager {
             return;
         }
 
-        // Step 4: Check whitelist on Cloudflare Worker using ONLY username & serverId
+        // Step 4: Check whitelist on Cloudflare Worker using ONLY exact session username & serverId
         try {
             String encodedUsername = URLEncoder.encode(username, StandardCharsets.UTF_8);
             String encodedServerId = URLEncoder.encode(serverId, StandardCharsets.UTF_8);
@@ -270,6 +286,8 @@ public final class LicenseManager {
             HttpResponse<String> response = getHttpClient().send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             int statusCode = response.statusCode();
             String body = response.body();
+
+            LOGGER.info("Cloudflare Worker /verify responded HTTP {} | body={}", statusCode, body != null ? body : "<null>");
 
             if (statusCode >= 500 || statusCode == 408 || statusCode == 429) {
                 LOGGER.warn("License worker returned transient HTTP {}.", statusCode);
@@ -310,7 +328,7 @@ public final class LicenseManager {
                 status = Status.AUTHORIZED;
                 reason = "AUTHORIZED";
                 saveVerifiedCache(username, currentUuid);
-                LOGGER.info("FireClient license verified online for {}", username);
+                LOGGER.info("FireClient license verified online for {} (uuid={})", username, currentUuid);
             } else {
                 Status mapped = mapWorkerReason(workerReason);
                 String finalReason = workerReason.isBlank() ? mapped.name() : workerReason.toUpperCase(Locale.ROOT);
@@ -320,14 +338,40 @@ public final class LicenseManager {
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            LOGGER.warn("Cloudflare Worker /verify interrupted: {}", e.getMessage());
             handleNetworkFailure(username);
         } catch (IOException e) {
-            LOGGER.warn("Network error contacting FireClient license worker: {}", e.getClass().getSimpleName());
+            LOGGER.warn("Cloudflare Worker /verify network error ({}): {}", e.getClass().getSimpleName(), sanitizeMessage(e.getMessage(), accessToken));
             handleNetworkFailure(username);
         } catch (Exception e) {
-            LOGGER.warn("Failed to parse FireClient license worker response: {}", e.getClass().getSimpleName());
+            LOGGER.warn("Cloudflare Worker /verify parse error ({}): {}", e.getClass().getSimpleName(), sanitizeMessage(e.getMessage(), accessToken));
             handleNetworkFailure(username);
         }
+    }
+
+    /**
+     * Generates a pure lowercase hex SHA-1 serverId (0-9a-f only, no underscores or symbols)
+     * matching Mojang Session Server's serverId format requirements.
+     */
+    private static String generateMojangServerId() {
+        String seed = UUID.randomUUID().toString();
+        try {
+            MessageDigest sha1 = MessageDigest.getInstance("SHA-1");
+            byte[] digest = sha1.digest(seed.getBytes(StandardCharsets.UTF_8));
+            return new BigInteger(1, digest).toString(16).toLowerCase(Locale.ROOT);
+        } catch (NoSuchAlgorithmException e) {
+            return seed.replace("-", "").toLowerCase(Locale.ROOT);
+        }
+    }
+
+    private static String sanitizeMessage(String message, String accessToken) {
+        if (message == null || message.isBlank()) {
+            return "<no message>";
+        }
+        if (accessToken != null && !accessToken.isBlank() && message.contains(accessToken)) {
+            return message.replace(accessToken, "[REDACTED]");
+        }
+        return message;
     }
 
     private static void handleNetworkFailure(String username) {
