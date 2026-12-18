@@ -5,14 +5,17 @@ import com.fireclient.i18n.LanguageManager;
 import com.fireclient.input.Keybind;
 import com.fireclient.module.HudModule;
 import com.fireclient.module.Module;
+import com.fireclient.module.impl.CrosshairModule;
 import com.fireclient.setting.BooleanSetting;
 import com.fireclient.setting.ColorSetting;
 import com.fireclient.setting.ModeSetting;
 import com.fireclient.setting.NumberSetting;
 import com.fireclient.setting.Setting;
 import com.fireclient.theme.ThemeManager;
+import com.fireclient.ui.BackgroundManager;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -25,6 +28,8 @@ import java.io.BufferedWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Persists all FireClient preferences, theme settings, active profile, language,
@@ -82,6 +87,10 @@ public final class ConfigManager {
                 client.setCustomSplashScreenEnabledSilent(root.get("customSplashScreen").getAsBoolean());
             }
 
+            if (root.has("styledVanillaMenus") && root.get("styledVanillaMenus").isJsonPrimitive()) {
+                client.setStyledVanillaMenusEnabledSilent(root.get("styledVanillaMenus").getAsBoolean());
+            }
+
             if (root.has("defaultMenuView") && root.get("defaultMenuView").isJsonPrimitive()) {
                 client.setDefaultMenuViewSilent(FireClient.DefaultMenuView.fromId(root.get("defaultMenuView").getAsString()));
             }
@@ -112,6 +121,20 @@ public final class ConfigManager {
                 }
                 if (themeObj.has("cornerStyle") && themeObj.get("cornerStyle").isJsonPrimitive()) {
                     tm.setCornerStyleSilent(ThemeManager.CornerStyle.fromId(themeObj.get("cornerStyle").getAsString()));
+                }
+            }
+
+            if (root.has("background") && root.get("background").isJsonObject() && client.getBackgroundManager() != null) {
+                JsonObject bgObj = root.getAsJsonObject("background");
+                BackgroundManager bm = client.getBackgroundManager();
+                if (bgObj.has("selected") && bgObj.get("selected").isJsonPrimitive()) {
+                    bm.setSelectedBackgroundSilent(bgObj.get("selected").getAsString());
+                }
+                if (bgObj.has("dimOpacity") && bgObj.get("dimOpacity").isJsonPrimitive()) {
+                    bm.setDimOpacitySilent(bgObj.get("dimOpacity").getAsFloat());
+                }
+                if (bgObj.has("applyToMenuScreen") && bgObj.get("applyToMenuScreen").isJsonPrimitive()) {
+                    bm.setApplyToMenuScreenSilent(bgObj.get("applyToMenuScreen").getAsBoolean());
                 }
             }
 
@@ -160,6 +183,16 @@ public final class ConfigManager {
                             }
                         }
                     }
+                    if (module instanceof CrosshairModule crosshair && modObj.has("customGrid") && modObj.get("customGrid").isJsonArray()) {
+                        JsonArray gridArr = modObj.getAsJsonArray("customGrid");
+                        List<String> rows = new ArrayList<>(gridArr.size());
+                        for (JsonElement rowEl : gridArr) {
+                            if (rowEl.isJsonPrimitive()) {
+                                rows.add(rowEl.getAsString());
+                            }
+                        }
+                        crosshair.loadCustomGridSilent(rows);
+                    }
                 }
             }
         } finally {
@@ -172,6 +205,7 @@ public final class ConfigManager {
         root.addProperty("language", client.getLanguageManager().getMode().getId());
         root.addProperty("customTitleScreen", client.isCustomTitleScreenEnabled());
         root.addProperty("customSplashScreen", client.isCustomSplashScreenEnabled());
+        root.addProperty("styledVanillaMenus", client.isStyledVanillaMenusEnabled());
         root.addProperty("defaultMenuView", client.getDefaultMenuView().getId());
         root.addProperty("compactGrid", client.isCompactGrid());
         if (client.getProfileManager() != null) {
@@ -187,6 +221,15 @@ public final class ConfigManager {
             themeObj.addProperty("panelOpacity", tm.getPanelOpacity());
             themeObj.addProperty("cornerStyle", tm.getCornerStyle().getId());
             root.add("theme", themeObj);
+        }
+
+        if (client.getBackgroundManager() != null) {
+            BackgroundManager bm = client.getBackgroundManager();
+            JsonObject bgObj = new JsonObject();
+            bgObj.addProperty("selected", bm.getSelectedBackground());
+            bgObj.addProperty("dimOpacity", bm.getDimOpacity());
+            bgObj.addProperty("applyToMenuScreen", bm.isApplyToMenuScreen());
+            root.add("background", bgObj);
         }
 
         JsonObject modulesObj = new JsonObject();
@@ -221,6 +264,13 @@ public final class ConfigManager {
                 }
             }
             modObj.add("settings", settingsObj);
+            if (module instanceof CrosshairModule crosshair) {
+                JsonArray gridArr = new JsonArray();
+                for (String row : crosshair.serializeCustomGrid()) {
+                    gridArr.add(row);
+                }
+                modObj.add("customGrid", gridArr);
+            }
             modulesObj.add(module.getId(), modObj);
         }
         root.add("modules", modulesObj);

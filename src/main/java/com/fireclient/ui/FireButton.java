@@ -8,8 +8,8 @@ import net.minecraft.client.gui.widget.ClickableWidget;
 import net.minecraft.text.Text;
 
 /**
- * Reusable Feather-style FireClient button widget featuring smooth cool-slate hover sheen,
- * vibrant crimson gradient primary CTA mode, and subtle danger/quit mode.
+ * FireClient signature Infernal Obsidian button widget featuring chamfered beveled corners,
+ * glowing orange-gold border, blazing molten primary/hover fill, and side flame-wing accents.
  */
 public final class FireButton extends ClickableWidget {
 
@@ -39,7 +39,7 @@ public final class FireButton extends ClickableWidget {
 
     @Override
     protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
-        float target = this.isHovered() && this.active ? 1.0f : 0.0f;
+        float target = (this.isHovered() || this.isFocused()) && this.active ? 1.0f : 0.0f;
         float step = Math.min(1.0f, Math.max(0.08f, delta * 0.35f));
         hoverProgress += (target - hoverProgress) * step;
 
@@ -48,27 +48,24 @@ public final class FireButton extends ClickableWidget {
         int w = this.getWidth();
         int h = this.getHeight();
 
-        if (style == Style.CRIMSON) {
-            int left = FireTheme.lerpColor(FireTheme.CRIMSON, FireTheme.CRIMSON_BRIGHT, hoverProgress);
-            int right = FireTheme.lerpColor(FireTheme.CRIMSON_DARK, FireTheme.CRIMSON, hoverProgress);
-            FireTheme.drawHorizontalGradient(context, x + 1, y + 1, w - 2, h - 2, left, right);
-            context.drawBorder(x, y, w, h, FireTheme.lerpColor(FireTheme.CRIMSON_BRIGHT, 0xFFFF6B76, hoverProgress));
-        } else if (style == Style.SUBTLE_DANGER) {
-            int fill = FireTheme.lerpColor(0xA8161114, 0xE63B161C, hoverProgress);
-            int border = FireTheme.lerpColor(0xFF3A2026, FireTheme.CRIMSON_BRIGHT, hoverProgress);
-            FireTheme.drawPanel(context, x, y, w, h, fill, border);
-        } else {
-            int fill = FireTheme.lerpColor(0xE013161E, 0xF5252D3F, hoverProgress);
-            int border = FireTheme.lerpColor(FireTheme.BORDER, 0xFF4B5875, hoverProgress);
-            FireTheme.drawPanel(context, x, y, w, h, fill, border);
-        }
+        FireTheme.drawInfernalButton(
+                context,
+                x,
+                y,
+                w,
+                h,
+                hoverProgress,
+                style == Style.CRIMSON,
+                style == Style.SUBTLE_DANGER,
+                !this.active
+        );
 
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null) {
             TextRenderer textRenderer = client.textRenderer;
-            int baseText = style == Style.SUBTLE_DANGER ? 0xFFE58C95 : 0xFFE8ECF5;
+            int baseText = style == Style.SUBTLE_DANGER ? 0xFFF2B8A6 : 0xFFFFF1E4;
             int textColor = this.active
-                    ? FireTheme.lerpColor(baseText, FireTheme.TEXT_PRIMARY, hoverProgress)
+                    ? FireTheme.lerpColor(baseText, 0xFFFFFFFF, hoverProgress)
                     : FireTheme.TEXT_MUTED;
             int textY = y + (h - textRenderer.fontHeight) / 2 + 1;
             context.drawCenteredTextWithShadow(textRenderer, this.getMessage(), x + w / 2, textY, textColor);

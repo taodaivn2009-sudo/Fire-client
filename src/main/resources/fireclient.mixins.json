@@ -15,7 +15,10 @@
     "ItemStackMixin",
     "WeatherRenderingMixin",
     "InactivityFpsLimiterMixin",
-    "SplashOverlayMixin"
+    "SplashOverlayMixin",
+    "PressableWidgetMixin",
+    "SliderWidgetMixin",
+    "ScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

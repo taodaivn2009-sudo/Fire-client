@@ -1,5 +1,6 @@
 package com.fireclient.module.impl;
 
+import com.fireclient.FireClient;
 import com.fireclient.input.Keybind;
 import com.fireclient.module.Module;
 import com.fireclient.module.ModuleCategory;
@@ -14,27 +15,39 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Custom PvP Crosshair module rendered via pure 2D DrawContext geometry.
- * Preserves the vanilla attack indicator when active and supports live preview rendering.
+ * Supports built-in geometric presets AND a Lunar-style 15x15 Custom Drawn pixel grid
+ * with 4-way symmetry, outline, scale, color, opacity, and live target highlight.
  */
 public final class CrosshairModule extends Module {
+
+    public static final int GRID_SIZE = 15;
+    public static final int GRID_CENTER = GRID_SIZE / 2; // (7, 7)
 
     public static final String STYLE_CROSS = "cross";
     public static final String STYLE_DOT = "dot";
     public static final String STYLE_CIRCLE = "circle";
     public static final String STYLE_T_SHAPE = "t_shape";
     public static final String STYLE_CROSS_DOT = "cross_dot";
+    public static final String STYLE_CUSTOM = "custom";
 
     private final ModeSetting style;
     private final NumberSetting size;
     private final NumberSetting thickness;
     private final NumberSetting gap;
+    private final NumberSetting customScale;
+    private final BooleanSetting symmetry;
     private final BooleanSetting outline;
     private final ColorSetting color;
     private final BooleanSetting targetHighlight;
     private final ColorSetting targetColor;
     private final BooleanSetting showInThirdPerson;
+
+    private final boolean[][] customGrid = new boolean[GRID_SIZE][GRID_SIZE];
 
     public CrosshairModule() {
         super(
@@ -56,7 +69,8 @@ public final class CrosshairModule extends Module {
                 STYLE_DOT,
                 STYLE_CIRCLE,
                 STYLE_T_SHAPE,
-                STYLE_CROSS_DOT
+                STYLE_CROSS_DOT,
+                STYLE_CUSTOM
         ));
         this.size = addSetting(new NumberSetting(
                 "size",
@@ -85,6 +99,20 @@ public final class CrosshairModule extends Module {
                 1,
                 true
         ));
+        this.customScale = addSetting(new NumberSetting(
+                "custom_scale",
+                "fireclient.setting.crosshair.custom_scale",
+                1,
+                1,
+                4,
+                1,
+                true
+        ));
+        this.symmetry = addSetting(new BooleanSetting(
+                "symmetry",
+                "fireclient.setting.crosshair.symmetry",
+                true
+        ));
         this.outline = addSetting(new BooleanSetting(
                 "outline",
                 "fireclient.setting.crosshair.outline",
@@ -110,6 +138,43 @@ public final class CrosshairModule extends Module {
                 "fireclient.setting.crosshair.third_person",
                 false
         ));
+
+        // Hide geometric arm settings when in Custom Drawn mode, and show custom scale/symmetry when Custom Drawn
+        this.size.visibleWhen(() -> !isCustomDrawnMode());
+        this.thickness.visibleWhen(() -> !isCustomDrawnMode());
+        this.gap.visibleWhen(() -> !isCustomDrawnMode());
+        this.customScale.visibleWhen(this::isCustomDrawnMode);
+        this.symmetry.visibleWhen(this::isCustomDrawnMode);
+
+        applyDefaultCustomPattern();
+    }
+
+    public boolean isCustomDrawnMode() {
+        return STYLE_CUSTOM.equals(style.getValue());
+    }
+
+    public void setCustomDrawnMode(boolean enableCustom) {
+        style.setValue(enableCustom ? STYLE_CUSTOM : STYLE_CROSS);
+    }
+
+    public ModeSetting getStyleSetting() {
+        return style;
+    }
+
+    public NumberSetting getCustomScaleSetting() {
+        return customScale;
+    }
+
+    public BooleanSetting getSymmetrySetting() {
+        return symmetry;
+    }
+
+    public BooleanSetting getOutlineSetting() {
+        return outline;
+    }
+
+    public ColorSetting getColorSetting() {
+        return color;
     }
 
     public boolean isShowInThirdPerson() {
@@ -122,6 +187,108 @@ public final class CrosshairModule extends Module {
 
     public int getTargetColorArgb() {
         return targetColor.getArgb();
+    }
+
+    public boolean getCustomPixel(int x, int y) {
+        if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) {
+            return false;
+        }
+        return customGrid[y][x];
+    }
+
+    public void setCustomPixel(int x, int y, boolean filled) {
+        if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) {
+            return;
+        }
+        customGrid[y][x] = filled;
+        saveConfigQuietly();
+    }
+
+    /**
+     * Paints a pixel at (x, y) and, when 4-way Symmetry is enabled, automatically mirrors
+     * across horizontal, vertical, and diagonal quadrants around center (7, 7).
+     */
+    public void paintCustomPixel(int x, int y, boolean filled) {
+        if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) {
+            return;
+        }
+        customGrid[y][x] = filled;
+        if (symmetry.isEnabled()) {
+            int mx = (GRID_SIZE - 1) - x;
+            int my = (GRID_SIZE - 1) - y;
+            customGrid[y][mx] = filled;
+            customGrid[my][x] = filled;
+            customGrid[my][mx] = filled;
+        }
+        saveConfigQuietly();
+    }
+
+    public void clearCustomGrid() {
+        for (int y = 0; y < GRID_SIZE; y++) {
+            for (int x = 0; x < GRID_SIZE; x++) {
+                customGrid[y][x] = false;
+            }
+        }
+        saveConfigQuietly();
+    }
+
+    public void resetCustomGrid() {
+        applyDefaultCustomPattern();
+        saveConfigQuietly();
+    }
+
+    @Override
+    public void resetSettings() {
+        applyDefaultCustomPattern();
+        super.resetSettings();
+    }
+
+    private void applyDefaultCustomPattern() {
+        for (int y = 0; y < GRID_SIZE; y++) {
+            for (int x = 0; x < GRID_SIZE; x++) {
+                customGrid[y][x] = false;
+            }
+        }
+        // Classic crisp Lunar-style 15x15 cross with 1px center gap
+        for (int offset = 2; offset <= 5; offset++) {
+            customGrid[GRID_CENTER][GRID_CENTER - offset] = true;
+            customGrid[GRID_CENTER][GRID_CENTER + offset] = true;
+            customGrid[GRID_CENTER - offset][GRID_CENTER] = true;
+            customGrid[GRID_CENTER + offset][GRID_CENTER] = true;
+        }
+        customGrid[GRID_CENTER][GRID_CENTER] = true;
+    }
+
+    public List<String> serializeCustomGrid() {
+        List<String> rows = new ArrayList<>(GRID_SIZE);
+        for (int y = 0; y < GRID_SIZE; y++) {
+            StringBuilder sb = new StringBuilder(GRID_SIZE);
+            for (int x = 0; x < GRID_SIZE; x++) {
+                sb.append(customGrid[y][x] ? '1' : '0');
+            }
+            rows.add(sb.toString());
+        }
+        return rows;
+    }
+
+    public void loadCustomGridSilent(List<String> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return;
+        }
+        for (int y = 0; y < GRID_SIZE; y++) {
+            String row = y < rows.size() && rows.get(y) != null ? rows.get(y) : "";
+            for (int x = 0; x < GRID_SIZE; x++) {
+                boolean active = x < row.length() && (row.charAt(x) == '1' || row.charAt(x) == '#');
+                customGrid[y][x] = active;
+            }
+        }
+    }
+
+    private void saveConfigQuietly() {
+        FireClient fc = FireClient.getInstance();
+        if (fc != null) {
+            fc.saveConfig();
+        }
     }
 
     public void renderCrosshair(DrawContext context) {
@@ -148,8 +315,8 @@ public final class CrosshairModule extends Module {
     }
 
     /**
-     * Renders the configured crosshair centered at (cx, cy). Reused by both in-game HUD
-     * and the real-time preview inside the Crosshair settings screen.
+     * Renders the configured crosshair centered at (cx, cy). Reused by both in-game HUD,
+     * Crosshair settings preview, and the 15x15 Custom Crosshair Editor live preview.
      */
     public void renderAt(DrawContext context, int cx, int cy, int argb) {
         if (context == null) {
@@ -160,16 +327,22 @@ public final class CrosshairModule extends Module {
             return;
         }
 
+        boolean drawOutline = outline.isEnabled();
+        int outlineColor = (alpha << 24);
+        String activeStyle = style.getValue();
+
+        if (STYLE_CUSTOM.equals(activeStyle)) {
+            renderCustomDrawn(context, cx, cy, argb, outlineColor, drawOutline);
+            return;
+        }
+
         int sz = size.getIntValue();
         int th = thickness.getIntValue();
         int gp = gap.getIntValue();
-        boolean drawOutline = outline.isEnabled();
-        int outlineColor = (alpha << 24);
 
         int halfLow = th / 2;
         int halfHigh = th - halfLow;
 
-        String activeStyle = style.getValue();
         if (STYLE_DOT.equals(activeStyle)) {
             int dotSize = Math.max(th, Math.min(sz, 10));
             int dLow = dotSize / 2;
@@ -184,19 +357,47 @@ public final class CrosshairModule extends Module {
         }
 
         // Cross, T-Shape, or Cross + Dot
-        // Left arm
         fillRectWithOptionalOutline(context, cx - gp - sz, cy - halfLow, cx - gp, cy + halfHigh, argb, outlineColor, drawOutline);
-        // Right arm
         fillRectWithOptionalOutline(context, cx + gp, cy - halfLow, cx + gp + sz, cy + halfHigh, argb, outlineColor, drawOutline);
-        // Bottom arm
         fillRectWithOptionalOutline(context, cx - halfLow, cy + gp, cx + halfHigh, cy + gp + sz, argb, outlineColor, drawOutline);
-        // Top arm (omitted for T-Shape)
         if (!STYLE_T_SHAPE.equals(activeStyle)) {
             fillRectWithOptionalOutline(context, cx - halfLow, cy - gp - sz, cx + halfHigh, cy - gp, argb, outlineColor, drawOutline);
         }
-        // Center dot for Cross + Dot
         if (STYLE_CROSS_DOT.equals(activeStyle)) {
             fillRectWithOptionalOutline(context, cx - halfLow, cy - halfLow, cx + halfHigh, cy + halfHigh, argb, outlineColor, drawOutline);
+        }
+    }
+
+    /**
+     * Renders the 15x15 Custom Drawn pixel grid centered around cell (7, 7) using crisp DrawContext.fill().
+     */
+    public void renderCustomDrawn(DrawContext context, int cx, int cy, int argb, int outlineColor, boolean drawOutline) {
+        int px = Math.max(1, customScale.getIntValue());
+        int originX = cx - GRID_CENTER * px - (px / 2);
+        int originY = cy - GRID_CENTER * px - (px / 2);
+
+        if (drawOutline) {
+            for (int gy = 0; gy < GRID_SIZE; gy++) {
+                int py = originY + gy * px;
+                for (int gx = 0; gx < GRID_SIZE; gx++) {
+                    if (!customGrid[gy][gx]) {
+                        continue;
+                    }
+                    int pxStart = originX + gx * px;
+                    context.fill(pxStart - 1, py - 1, pxStart + px + 1, py + px + 1, outlineColor);
+                }
+            }
+        }
+
+        for (int gy = 0; gy < GRID_SIZE; gy++) {
+            int py = originY + gy * px;
+            for (int gx = 0; gx < GRID_SIZE; gx++) {
+                if (!customGrid[gy][gx]) {
+                    continue;
+                }
+                int pxStart = originX + gx * px;
+                context.fill(pxStart, py, pxStart + px, py + px, argb);
+            }
         }
     }
 

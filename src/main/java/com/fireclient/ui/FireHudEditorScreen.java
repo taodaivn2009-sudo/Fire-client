@@ -141,21 +141,13 @@ public final class FireHudEditorScreen extends Screen {
         int mainBtnX = cx - mainBtnW / 2;
         int mainBtnY = cy - (mainBtnH / 2);
         boolean mainHover = inside(mouseX, mouseY, mainBtnX, mainBtnY, mainBtnW, mainBtnH);
-        FireTheme.drawPanel(
-                context,
-                mainBtnX,
-                mainBtnY,
-                mainBtnW,
-                mainBtnH,
-                mainHover ? FireTheme.accent() : FireTheme.bgPanel(),
-                mainHover ? FireTheme.accentBright() : FireTheme.borderHover()
-        );
+        FireTheme.drawInfernalButton(context, mainBtnX, mainBtnY, mainBtnW, mainBtnH, mainHover ? 1.0f : 0.0f, true, false, false);
         context.drawCenteredTextWithShadow(
                 this.textRenderer,
                 this.textRenderer.trimToWidth(lang.tr("fireclient.ui.hud_hub_title"), mainBtnW - 10),
                 cx,
                 mainBtnY + (mainBtnH - this.textRenderer.fontHeight) / 2 + 1,
-                mainHover ? 0xFFFFFFFF : FireTheme.textPrimary()
+                0xFFFFFFFF
         );
         actionBoxes.add(new ActionBox(mainBtnX, mainBtnY, mainBtnW, mainBtnH, () ->
                 mc.setScreen(new FireClientScreen(parent, FireClientScreen.NavTab.MODS, null))
@@ -172,13 +164,7 @@ public final class FireHudEditorScreen extends Screen {
             int bx = rx + i * (sq + sqGap);
             boolean hov = inside(mouseX, mouseY, bx, ry, sq, sq);
             boolean isClose = i == 5;
-            int fill = hov
-                    ? (isClose ? FireTheme.accent() : FireTheme.bgCardHover())
-                    : FireTheme.bgPanel();
-            int border = hov
-                    ? (isClose ? FireTheme.accentBright() : FireTheme.accent())
-                    : FireTheme.border();
-            FireTheme.drawPanel(context, bx, ry, sq, sq, fill, border);
+            FireTheme.drawInfernalButton(context, bx, ry, sq, sq, hov ? 1.0f : 0.0f, false, isClose, false);
 
             int iconCx = bx + sq / 2;
             int iconCy = ry + sq / 2;

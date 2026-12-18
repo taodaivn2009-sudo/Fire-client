@@ -12,6 +12,7 @@ import com.fireclient.module.impl.HitboxModule;
 import com.fireclient.module.impl.ZoomModule;
 import com.fireclient.profile.ProfileManager;
 import com.fireclient.theme.ThemeManager;
+import com.fireclient.ui.BackgroundManager;
 import com.fireclient.ui.FireClientScreen;
 import com.fireclient.ui.FireHudEditorScreen;
 import net.fabricmc.api.ClientModInitializer;
@@ -75,12 +76,14 @@ public final class FireClient implements ClientModInitializer {
     private LanguageManager languageManager;
     private EventManager eventManager;
     private ThemeManager themeManager;
+    private BackgroundManager backgroundManager;
     private ModuleManager moduleManager;
     private ConfigManager configManager;
     private ProfileManager profileManager;
 
     private boolean customTitleScreenEnabled = true;
     private boolean customSplashScreenEnabled = true;
+    private boolean styledVanillaMenusEnabled = true;
     private DefaultMenuView defaultMenuView = DefaultMenuView.HUD_EDITOR;
     private boolean compactGrid = false;
     private Keybind menuKeybind = Keybind.ofKey(GLFW.GLFW_KEY_RIGHT_SHIFT);
@@ -91,6 +94,7 @@ public final class FireClient implements ClientModInitializer {
         this.languageManager = new LanguageManager();
         this.eventManager = new EventManager();
         this.themeManager = new ThemeManager();
+        this.backgroundManager = new BackgroundManager();
         this.moduleManager = new ModuleManager();
         this.configManager = new ConfigManager();
         this.profileManager = new ProfileManager();
@@ -159,6 +163,9 @@ public final class FireClient implements ClientModInitializer {
             if (moduleManager != null) {
                 moduleManager.shutdownAll(client);
             }
+            if (backgroundManager != null) {
+                backgroundManager.shutdown();
+            }
             if (profileManager != null) {
                 profileManager.saveCurrentProfile(this);
             }
@@ -224,6 +231,10 @@ public final class FireClient implements ClientModInitializer {
         return themeManager;
     }
 
+    public BackgroundManager getBackgroundManager() {
+        return backgroundManager;
+    }
+
     public ModuleManager getModuleManager() {
         return moduleManager;
     }
@@ -266,6 +277,19 @@ public final class FireClient implements ClientModInitializer {
 
     public void setCustomSplashScreenEnabledSilent(boolean enabled) {
         this.customSplashScreenEnabled = enabled;
+    }
+
+    public boolean isStyledVanillaMenusEnabled() {
+        return styledVanillaMenusEnabled;
+    }
+
+    public void setStyledVanillaMenusEnabled(boolean enabled) {
+        this.styledVanillaMenusEnabled = enabled;
+        saveConfig();
+    }
+
+    public void setStyledVanillaMenusEnabledSilent(boolean enabled) {
+        this.styledVanillaMenusEnabled = enabled;
     }
 
     public DefaultMenuView getDefaultMenuView() {

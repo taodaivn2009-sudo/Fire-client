@@ -32,21 +32,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SplashOverlayMixin {
 
     @Unique
-    private static final int FIRECLIENT_BG_RGB = 0x121216;
+    private static final int FIRECLIENT_BG_RGB = 0x100506;
     @Unique
-    private static final int FIRECLIENT_TRACK_RGB = 0x2A2A32;
+    private static final int FIRECLIENT_TRACK_RGB = 0x260E0B;
     @Unique
-    private static final int FIRECLIENT_TRACK_BORDER_RGB = 0x3A3A46;
+    private static final int FIRECLIENT_TRACK_BORDER_RGB = 0x993812;
     @Unique
     private static final int FIRECLIENT_FLAME_START_RGB = 0xFF5500;
     @Unique
-    private static final int FIRECLIENT_FLAME_END_RGB = 0xFF2A00;
+    private static final int FIRECLIENT_FLAME_END_RGB = 0xFFC13B;
     @Unique
-    private static final int FIRECLIENT_TEXT_WHITE_RGB = 0xFFFFFF;
+    private static final int FIRECLIENT_TEXT_WHITE_RGB = 0xFFF7EE;
     @Unique
-    private static final int FIRECLIENT_TEXT_MUTED_RGB = 0xA6A8B8;
+    private static final int FIRECLIENT_TEXT_MUTED_RGB = 0xCCA18A;
     @Unique
-    private static final int FIRECLIENT_SHADOW_RGB = 0x07070A;
+    private static final int FIRECLIENT_SHADOW_RGB = 0x080203;
 
     @Shadow
     @Final
