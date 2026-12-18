@@ -30,6 +30,8 @@ import java.time.Duration;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -61,10 +63,13 @@ public final class LicenseManager {
     private static final String VERIFY_ENDPOINT = "https://fireclient-auth.taodaivn2009.workers.dev/verify";
     private static final Duration HTTP_TIMEOUT = Duration.ofSeconds(6);
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
-            .connectTimeout(HTTP_TIMEOUT)
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .build();
+    private static final ExecutorService AUTH_EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "FireClient-License-Auth");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    private static volatile HttpClient httpClient;
 
     private static final AtomicBoolean VERIFYING = new AtomicBoolean(false);
 
@@ -171,7 +176,19 @@ public final class LicenseManager {
             } finally {
                 VERIFYING.set(false);
             }
-        });
+        }, AUTH_EXECUTOR);
+    }
+
+    private static HttpClient getHttpClient() {
+        HttpClient client = httpClient;
+        if (client == null) {
+            client = HttpClient.newBuilder()
+                    .connectTimeout(HTTP_TIMEOUT)
+                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .build();
+            httpClient = client;
+        }
+        return client;
     }
 
     private static void performVerification() {
@@ -250,7 +267,7 @@ public final class LicenseManager {
                     .GET()
                     .build();
 
-            HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<String> response = getHttpClient().send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             int statusCode = response.statusCode();
             String body = response.body();
 

@@ -100,8 +100,8 @@ public final class FireClient implements ClientModInitializer {
         this.profileManager.ensureDefaultProfiles(this);
         this.configManager.save(this);
 
-        // Start asynchronous Mojang + Cloudflare Worker license verification
-        LicenseManager.verifyAsync();
+        // Start asynchronous Mojang + Cloudflare Worker license verification once client boot finishes
+        ClientLifecycleEvents.CLIENT_STARTED.register(client -> LicenseManager.verifyAsync());
 
         // Centralized tick dispatch
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
