@@ -21,6 +21,7 @@ import {
   Users,
   Wind,
   X,
+  Zap,
   ZoomIn,
 } from 'lucide-react';
 import { getLangBundle } from '../data/modFiles';
@@ -36,7 +37,8 @@ type ModuleId =
   | 'toggle_sprint'
   | 'armor_status'
   | 'potion_effects'
-  | 'fps';
+  | 'fps'
+  | 'performance';
 type HudModuleId = 'toggle_sprint' | 'armor_status' | 'potion_effects' | 'fps';
 
 interface RgbaColor {
@@ -125,6 +127,19 @@ interface PreviewState {
       scale: number;
       textColor: RgbaColor;
     };
+    performance: {
+      enabled: boolean;
+      keybind: string;
+      disableAllParticles: boolean;
+      particleDistanceLimit: boolean;
+      particleMaxDistance: number;
+      hideBlockBreakParticles: boolean;
+      hideEntityShadows: boolean;
+      hideEnchantGlint: boolean;
+      hideWeather: boolean;
+      limitUnfocusedFps: boolean;
+      unfocusedFpsCap: number;
+    };
   };
 }
 
@@ -142,6 +157,7 @@ const MODULE_META: ModuleMeta[] = [
   { id: 'armor_status', category: 'hud', isHud: true },
   { id: 'potion_effects', category: 'hud', isHud: true },
   { id: 'fps', category: 'hud', isHud: true },
+  { id: 'performance', category: 'misc', isHud: false },
 ];
 
 const DEFAULT_HUD_POSITIONS: Record<HudModuleId, HudPos> = {
@@ -165,6 +181,7 @@ const DEFAULT_STATE: PreviewState = {
     armor_status: false,
     potion_effects: false,
     fps: false,
+    performance: true,
   },
   hudPositions: { ...DEFAULT_HUD_POSITIONS },
   modules: {
@@ -232,6 +249,19 @@ const DEFAULT_STATE: PreviewState = {
       showBackground: true,
       scale: 1.0,
       textColor: { r: 255, g: 255, b: 255, a: 255 },
+    },
+    performance: {
+      enabled: true,
+      keybind: 'NONE',
+      disableAllParticles: false,
+      particleDistanceLimit: false,
+      particleMaxDistance: 24,
+      hideBlockBreakParticles: false,
+      hideEntityShadows: false,
+      hideEnchantGlint: false,
+      hideWeather: false,
+      limitUnfocusedFps: true,
+      unfocusedFpsCap: 20,
     },
   },
 };
@@ -368,6 +398,8 @@ const ModuleVectorIcon: React.FC<{ id: ModuleId; enabled: boolean }> = ({ id, en
       return <FlaskConical className={cls} strokeWidth={1.75} />;
     case 'fps':
       return <Gauge className={cls} strokeWidth={1.75} />;
+    case 'performance':
+      return <Zap className={cls} strokeWidth={1.75} />;
   }
 };
 
@@ -1865,6 +1897,149 @@ export const FireClientPreview: React.FC = () => {
                               ...p,
                               modules: { ...p.modules, fps: { ...p.modules.fps, textColor: next } },
                             }))
+                          )}
+                        </div>
+                      )}
+
+                      {/* Performance (FPS Boost) Settings */}
+                      {activeSettings === 'performance' && (
+                        <div className="space-y-2.5">
+                          {renderBooleanRow(
+                            tr('fireclient.setting.performance.disable_all_particles'),
+                            state.modules.performance.disableAllParticles,
+                            () =>
+                              setState((p) => ({
+                                ...p,
+                                modules: {
+                                  ...p.modules,
+                                  performance: {
+                                    ...p.modules.performance,
+                                    disableAllParticles: !p.modules.performance.disableAllParticles,
+                                  },
+                                },
+                              }))
+                          )}
+                          {renderBooleanRow(
+                            tr('fireclient.setting.performance.particle_distance_limit'),
+                            state.modules.performance.particleDistanceLimit,
+                            () =>
+                              setState((p) => ({
+                                ...p,
+                                modules: {
+                                  ...p.modules,
+                                  performance: {
+                                    ...p.modules.performance,
+                                    particleDistanceLimit: !p.modules.performance.particleDistanceLimit,
+                                  },
+                                },
+                              }))
+                          )}
+                          {renderSliderRow(
+                            tr('fireclient.setting.performance.particle_max_distance'),
+                            state.modules.performance.particleMaxDistance,
+                            8,
+                            64,
+                            1,
+                            `${state.modules.performance.particleMaxDistance} blocks`,
+                            (val) =>
+                              setState((p) => ({
+                                ...p,
+                                modules: {
+                                  ...p.modules,
+                                  performance: { ...p.modules.performance, particleMaxDistance: val },
+                                },
+                              }))
+                          )}
+                          {renderBooleanRow(
+                            tr('fireclient.setting.performance.hide_block_break_particles'),
+                            state.modules.performance.hideBlockBreakParticles,
+                            () =>
+                              setState((p) => ({
+                                ...p,
+                                modules: {
+                                  ...p.modules,
+                                  performance: {
+                                    ...p.modules.performance,
+                                    hideBlockBreakParticles: !p.modules.performance.hideBlockBreakParticles,
+                                  },
+                                },
+                              }))
+                          )}
+                          {renderBooleanRow(
+                            tr('fireclient.setting.performance.hide_entity_shadows'),
+                            state.modules.performance.hideEntityShadows,
+                            () =>
+                              setState((p) => ({
+                                ...p,
+                                modules: {
+                                  ...p.modules,
+                                  performance: {
+                                    ...p.modules.performance,
+                                    hideEntityShadows: !p.modules.performance.hideEntityShadows,
+                                  },
+                                },
+                              }))
+                          )}
+                          {renderBooleanRow(
+                            tr('fireclient.setting.performance.hide_enchant_glint'),
+                            state.modules.performance.hideEnchantGlint,
+                            () =>
+                              setState((p) => ({
+                                ...p,
+                                modules: {
+                                  ...p.modules,
+                                  performance: {
+                                    ...p.modules.performance,
+                                    hideEnchantGlint: !p.modules.performance.hideEnchantGlint,
+                                  },
+                                },
+                              }))
+                          )}
+                          {renderBooleanRow(
+                            tr('fireclient.setting.performance.hide_weather'),
+                            state.modules.performance.hideWeather,
+                            () =>
+                              setState((p) => ({
+                                ...p,
+                                modules: {
+                                  ...p.modules,
+                                  performance: {
+                                    ...p.modules.performance,
+                                    hideWeather: !p.modules.performance.hideWeather,
+                                  },
+                                },
+                              }))
+                          )}
+                          {renderBooleanRow(
+                            tr('fireclient.setting.performance.limit_unfocused_fps'),
+                            state.modules.performance.limitUnfocusedFps,
+                            () =>
+                              setState((p) => ({
+                                ...p,
+                                modules: {
+                                  ...p.modules,
+                                  performance: {
+                                    ...p.modules.performance,
+                                    limitUnfocusedFps: !p.modules.performance.limitUnfocusedFps,
+                                  },
+                                },
+                              }))
+                          )}
+                          {renderSliderRow(
+                            tr('fireclient.setting.performance.unfocused_fps_cap'),
+                            state.modules.performance.unfocusedFpsCap,
+                            10,
+                            60,
+                            5,
+                            `${state.modules.performance.unfocusedFpsCap} FPS`,
+                            (val) =>
+                              setState((p) => ({
+                                ...p,
+                                modules: {
+                                  ...p.modules,
+                                  performance: { ...p.modules.performance, unfocusedFpsCap: val },
+                                },
+                              }))
                           )}
                         </div>
                       )}

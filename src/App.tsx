@@ -79,7 +79,7 @@ export default function App() {
             <p className="text-sm text-[#A0A0AA] leading-relaxed">
               Feather-inspired client-side Java 21 repository with draggable HUD Layout Editor,
               searchable Mod Menu, EN/VI switching, Zoom, visual-only Hitbox Combat, Custom Crosshair,
-              Toggle Sprint, Armor Status, Potion Effects, and FPS Counter.
+              Toggle Sprint, Armor Status, Potion Effects, FPS Counter, and Sodium-safe Performance (FPS Boost).
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs text-[#A0A0AA] font-mono tabular-nums shrink-0">

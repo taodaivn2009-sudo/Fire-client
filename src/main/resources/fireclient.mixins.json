@@ -10,7 +10,11 @@
     "MouseMixin",
     "GameRendererMixin",
     "EntityRenderDispatcherMixin",
-    "InGameHudMixin"
+    "InGameHudMixin",
+    "ParticleManagerMixin",
+    "ItemStackMixin",
+    "WeatherRenderingMixin",
+    "InactivityFpsLimiterMixin"
   ],
   "injectors": {
     "defaultRequire": 1

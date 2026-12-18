@@ -123,5 +123,17 @@
   "fireclient.module.fps.name": "FPS Counter",
   "fireclient.module.fps.desc": "Lightweight real-time framerate display with customizable color and scale.",
   "fireclient.setting.fps.text_color": "Text Color",
-  "fireclient.hud.fps_format": "%d FPS"
+  "fireclient.hud.fps_format": "%d FPS",
+
+  "fireclient.module.performance.name": "Performance (FPS Boost)",
+  "fireclient.module.performance.desc": "Sodium-safe particle culling, shadow/glint/weather toggles, and unfocused FPS cap.",
+  "fireclient.setting.performance.disable_all_particles": "Disable All Particles",
+  "fireclient.setting.performance.particle_distance_limit": "Particle Distance Limit",
+  "fireclient.setting.performance.particle_max_distance": "Max Particle Distance",
+  "fireclient.setting.performance.hide_block_break_particles": "Hide Block Break Particles",
+  "fireclient.setting.performance.hide_entity_shadows": "Hide Entity Shadows",
+  "fireclient.setting.performance.hide_enchant_glint": "Hide Enchantment Glint",
+  "fireclient.setting.performance.hide_weather": "Hide Rain & Snow",
+  "fireclient.setting.performance.limit_unfocused_fps": "Limit Unfocused FPS",
+  "fireclient.setting.performance.unfocused_fps_cap": "Unfocused FPS Cap"
 }

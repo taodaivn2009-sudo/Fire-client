@@ -4,6 +4,7 @@ import com.fireclient.module.impl.ArmorStatusModule;
 import com.fireclient.module.impl.CrosshairModule;
 import com.fireclient.module.impl.FpsModule;
 import com.fireclient.module.impl.HitboxModule;
+import com.fireclient.module.impl.PerformanceModule;
 import com.fireclient.module.impl.PotionEffectsModule;
 import com.fireclient.module.impl.ToggleSprintModule;
 import com.fireclient.module.impl.ZoomModule;
@@ -34,6 +35,7 @@ public final class ModuleManager {
         register(new ArmorStatusModule());
         register(new PotionEffectsModule());
         register(new FpsModule());
+        register(new PerformanceModule());
     }
 
     public void register(Module module) {

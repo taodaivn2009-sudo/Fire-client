@@ -14,6 +14,7 @@ public enum ModuleIcon {
     ARMOR,
     POTION,
     FPS,
+    PERFORMANCE,
     GENERIC;
 
     /**
@@ -31,6 +32,7 @@ public enum ModuleIcon {
             case ARMOR -> drawArmorIcon(context, cx, cy, color);
             case POTION -> drawPotionIcon(context, cx, cy, color);
             case FPS -> drawFpsIcon(context, cx, cy, color);
+            case PERFORMANCE -> drawPerformanceIcon(context, cx, cy, color);
             case GENERIC -> drawGenericIcon(context, cx, cy, color);
         }
     }
@@ -115,6 +117,17 @@ public enum ModuleIcon {
         ctx.fill(cx - 7, cy + 1, cx - 4, cy + 4, color);
         ctx.fill(cx - 2, cy - 2, cx + 1, cy + 4, color);
         ctx.fill(cx + 3, cy - 5, cx + 6, cy + 4, color);
+    }
+
+    private void drawPerformanceIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Crisp lightning bolt silhouette (FPS boost motif)
+        ctx.fill(cx - 1, cy - 10, cx + 4, cy - 7, color);
+        ctx.fill(cx - 3, cy - 7, cx + 2, cy - 4, color);
+        ctx.fill(cx - 5, cy - 4, cx + 1, cy - 1, color);
+        ctx.fill(cx - 6, cy - 1, cx + 6, cy + 1, color);
+        ctx.fill(cx - 1, cy + 1, cx + 4, cy + 4, color);
+        ctx.fill(cx - 3, cy + 4, cx + 2, cy + 7, color);
+        ctx.fill(cx - 5, cy + 7, cx, cy + 10, color);
     }
 
     private void drawGenericIcon(DrawContext ctx, int cx, int cy, int color) {

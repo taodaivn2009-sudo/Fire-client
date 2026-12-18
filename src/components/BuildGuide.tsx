@@ -29,13 +29,33 @@ const MIXIN_ROWS = [
   },
   {
     mixin: 'EntityRenderDispatcherMixin',
-    target: 'EntityRenderDispatcher#renderHitbox',
-    role: 'Suppresses duplicate vanilla F3+B boxes while FireClient custom hitboxes are active',
+    target: 'EntityRenderDispatcher#renderHitbox / renderShadow (EntityRenderState)',
+    role: 'Suppresses duplicate vanilla F3+B boxes and optionally hides entity shadows (Sodium-safe)',
   },
   {
     mixin: 'InGameHudMixin',
     target: 'InGameHud#renderCrosshair(DrawContext, RenderTickCounter)',
     role: 'Cancels only CROSSHAIR_TEXTURE, keeps vanilla Attack Indicator, supports F5 third-person',
+  },
+  {
+    mixin: 'ParticleManagerMixin',
+    target: 'ParticleManager#addParticle / addBlockBreak(ing)Particles',
+    role: 'Spawn-time particle distance & block-break culling without touching Sodium/Iris render loops',
+  },
+  {
+    mixin: 'ItemStackMixin',
+    target: 'ItemStack#hasGlint() -> boolean',
+    role: 'Client-thread-guarded enchantment glint toggle without touching VertexConsumer/RenderLayer internals',
+  },
+  {
+    mixin: 'WeatherRenderingMixin',
+    target: 'WeatherRendering#renderPrecipitation / addParticlesAndSound',
+    role: 'Visual-only 1.21.4 rain & snow culling without mutating client/server world weather state',
+  },
+  {
+    mixin: 'InactivityFpsLimiterMixin',
+    target: 'InactivityFpsLimiter#update() -> int',
+    role: 'Caps framerate cleanly when the Minecraft window is unfocused (10–60 FPS)',
   },
   {
     mixin: 'FireClient (Fabric API)',

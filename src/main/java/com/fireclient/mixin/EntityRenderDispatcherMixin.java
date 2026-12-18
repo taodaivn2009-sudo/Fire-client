@@ -2,18 +2,23 @@ package com.fireclient.mixin;
 
 import com.fireclient.FireClient;
 import com.fireclient.module.impl.HitboxModule;
+import com.fireclient.module.impl.PerformanceModule;
 import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
+import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
+import net.minecraft.world.WorldView;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Suppresses duplicate vanilla F3+B entity hitboxes while FireClient's HitboxModule
- * is rendering custom hitboxes via WorldRenderEvents.AFTER_ENTITIES.
+ * Hooks Minecraft 1.21.4 EntityRenderDispatcher:
+ * 1. Suppresses duplicate vanilla F3+B hitboxes while HitboxModule is active.
+ * 2. Cancels entity shadow rendering cleanly when PerformanceModule's Hide Entity Shadows is enabled.
  */
 @Mixin(EntityRenderDispatcher.class)
 public abstract class EntityRenderDispatcherMixin {
@@ -40,6 +45,32 @@ public abstract class EntityRenderDispatcherMixin {
         }
         HitboxModule hitbox = fc.getModuleManager().getModule(HitboxModule.class);
         if (hitbox != null && hitbox.isEnabled()) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(
+            method = "renderShadow(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;Lnet/minecraft/client/render/entity/state/EntityRenderState;FFLnet/minecraft/world/WorldView;F)V",
+            at = @At("HEAD"),
+            cancellable = true,
+            require = 0
+    )
+    private static void fireclient$cancelEntityShadow(
+            MatrixStack matrices,
+            VertexConsumerProvider vertexConsumers,
+            EntityRenderState renderState,
+            float opacity,
+            float tickDelta,
+            WorldView world,
+            float radius,
+            CallbackInfo ci
+    ) {
+        FireClient fc = FireClient.getInstance();
+        if (fc == null || fc.getModuleManager() == null) {
+            return;
+        }
+        PerformanceModule perf = fc.getModuleManager().getModule(PerformanceModule.class);
+        if (perf != null && perf.shouldHideEntityShadows()) {
             ci.cancel();
         }
     }

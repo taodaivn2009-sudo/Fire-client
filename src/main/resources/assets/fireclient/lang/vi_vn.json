@@ -123,5 +123,17 @@
   "fireclient.module.fps.name": "Hiển thị FPS",
   "fireclient.module.fps.desc": "Hiển thị số khung hình mỗi giây theo thời gian thực, gọn nhẹ và dễ tùy biến.",
   "fireclient.setting.fps.text_color": "Màu chữ",
-  "fireclient.hud.fps_format": "%d FPS"
+  "fireclient.hud.fps_format": "%d FPS",
+
+  "fireclient.module.performance.name": "Tối ưu FPS",
+  "fireclient.module.performance.desc": "Tăng FPS an toàn với Sodium: lọc hạt, tắt bóng thực thể, tắt hiệu ứng phù phép, ẩn mưa tuyết và giới hạn FPS khi ẩn cửa sổ.",
+  "fireclient.setting.performance.disable_all_particles": "Tắt toàn bộ hiệu ứng hạt",
+  "fireclient.setting.performance.particle_distance_limit": "Giới hạn khoảng cách hạt",
+  "fireclient.setting.performance.particle_max_distance": "Khoảng cách hạt tối đa",
+  "fireclient.setting.performance.hide_block_break_particles": "Ẩn hạt vỡ khối",
+  "fireclient.setting.performance.hide_entity_shadows": "Ẩn bóng thực thể",
+  "fireclient.setting.performance.hide_enchant_glint": "Ẩn ánh sáng phù phép",
+  "fireclient.setting.performance.hide_weather": "Ẩn mưa & tuyết",
+  "fireclient.setting.performance.limit_unfocused_fps": "Giới hạn FPS khi chuyển cửa sổ",
+  "fireclient.setting.performance.unfocused_fps_cap": "Mức giới hạn FPS nền"
 }
