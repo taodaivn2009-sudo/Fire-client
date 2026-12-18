@@ -192,7 +192,7 @@ public final class ConfigManager {
         JsonObject modulesObj = new JsonObject();
         for (Module module : client.getModuleManager().getModules()) {
             JsonObject modObj = new JsonObject();
-            modObj.addProperty("enabled", module.isEnabled());
+            modObj.addProperty("enabled", module.isConfiguredEnabled());
             modObj.addProperty("favorite", module.isFavorite());
             modObj.add("keybind", writeKeybind(module.getKeybind()));
 

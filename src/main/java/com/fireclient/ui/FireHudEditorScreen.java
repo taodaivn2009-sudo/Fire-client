@@ -1,6 +1,7 @@
 package com.fireclient.ui;
 
 import com.fireclient.FireClient;
+import com.fireclient.auth.LicenseManager;
 import com.fireclient.i18n.LanguageManager;
 import com.fireclient.module.HudModule;
 import net.minecraft.client.MinecraftClient;
@@ -57,7 +58,21 @@ public final class FireHudEditorScreen extends Screen {
     }
 
     @Override
+    protected void init() {
+        super.init();
+        if (!LicenseManager.isAuthorized() && this.client != null) {
+            this.client.setScreen(new FireClientScreen(this.parent));
+        }
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        if (!LicenseManager.isAuthorized()) {
+            if (this.client != null) {
+                this.client.setScreen(new FireClientScreen(this.parent));
+            }
+            return;
+        }
         this.renderBackground(context, mouseX, mouseY, delta);
         actionBoxes.clear();
 

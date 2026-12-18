@@ -1,6 +1,7 @@
 package com.fireclient.module;
 
 import com.fireclient.FireClient;
+import com.fireclient.auth.LicenseManager;
 import com.fireclient.module.impl.ArmorStatusModule;
 import com.fireclient.module.impl.AutoToolModule;
 import com.fireclient.module.impl.ComboCounterModule;
@@ -122,7 +123,7 @@ public final class ModuleManager {
     }
 
     public void onTick(MinecraftClient client) {
-        if (client == null) {
+        if (client == null || !LicenseManager.isAuthorized()) {
             return;
         }
         for (Module module : modules) {

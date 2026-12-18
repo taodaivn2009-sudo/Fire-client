@@ -1,5 +1,6 @@
 package com.fireclient;
 
+import com.fireclient.auth.LicenseManager;
 import com.fireclient.config.ConfigManager;
 import com.fireclient.event.EventManager;
 import com.fireclient.i18n.LanguageManager;
@@ -99,9 +100,12 @@ public final class FireClient implements ClientModInitializer {
         this.profileManager.ensureDefaultProfiles(this);
         this.configManager.save(this);
 
+        // Start asynchronous Mojang + Cloudflare Worker license verification
+        LicenseManager.verifyAsync();
+
         // Centralized tick dispatch
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client == null) {
+            if (client == null || !LicenseManager.isAuthorized()) {
                 return;
             }
             if (moduleManager != null) {
@@ -111,6 +115,9 @@ public final class FireClient implements ClientModInitializer {
 
         // Combat entity-attack callback (Combo Counter, Hit Sound, Target HUD)
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (!LicenseManager.isAuthorized()) {
+                return ActionResult.PASS;
+            }
             if (world != null && world.isClient() && entity != null && eventManager != null) {
                 MinecraftClient mc = MinecraftClient.getInstance();
                 if (mc != null && player == mc.player) {
@@ -122,6 +129,9 @@ public final class FireClient implements ClientModInitializer {
 
         // Survival block-attack callback (Auto Tool)
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+            if (!LicenseManager.isAuthorized()) {
+                return ActionResult.PASS;
+            }
             if (world != null && world.isClient() && pos != null && eventManager != null) {
                 MinecraftClient mc = MinecraftClient.getInstance();
                 if (mc != null && player == mc.player) {
@@ -157,6 +167,9 @@ public final class FireClient implements ClientModInitializer {
 
         // Render all enabled draggable HUD modules cleanly on the 1.21.4 in-game HUD
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
+            if (!LicenseManager.isAuthorized()) {
+                return;
+            }
             MinecraftClient client = MinecraftClient.getInstance();
             if (client == null || client.player == null || client.world == null || client.options == null) {
                 return;
@@ -181,6 +194,9 @@ public final class FireClient implements ClientModInitializer {
 
         // Render visual-only PvP hitboxes reliably across vanilla, Sodium, and Iris
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+            if (!LicenseManager.isAuthorized()) {
+                return;
+            }
             if (moduleManager != null) {
                 HitboxModule hitbox = moduleManager.getModule(HitboxModule.class);
                 if (hitbox != null && hitbox.isEnabled()) {
@@ -295,6 +311,10 @@ public final class FireClient implements ClientModInitializer {
         if (client == null) {
             return;
         }
+        if (!LicenseManager.isAuthorized()) {
+            client.setScreen(new FireClientScreen(null));
+            return;
+        }
         if (client.world != null && defaultMenuView == DefaultMenuView.HUD_EDITOR) {
             client.setScreen(new FireHudEditorScreen(null));
         } else {
@@ -314,6 +334,9 @@ public final class FireClient implements ClientModInitializer {
     }
 
     public void onKeyInput(int keyCode, int action) {
+        if (!LicenseManager.isAuthorized()) {
+            return;
+        }
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.currentScreen != null) {
             return;
@@ -337,6 +360,9 @@ public final class FireClient implements ClientModInitializer {
     }
 
     public void onMouseButtonInput(int button, int action) {
+        if (!LicenseManager.isAuthorized()) {
+            return;
+        }
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.currentScreen != null) {
             return;

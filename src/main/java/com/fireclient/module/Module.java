@@ -1,6 +1,7 @@
 package com.fireclient.module;
 
 import com.fireclient.FireClient;
+import com.fireclient.auth.LicenseManager;
 import com.fireclient.input.Keybind;
 import com.fireclient.setting.Setting;
 import net.minecraft.client.MinecraftClient;
@@ -76,14 +77,24 @@ public abstract class Module {
     }
 
     public boolean isEnabled() {
+        return enabled && LicenseManager.isAuthorized();
+    }
+
+    public boolean isConfiguredEnabled() {
         return enabled;
     }
 
     public void toggle() {
+        if (!LicenseManager.isAuthorized()) {
+            return;
+        }
         setEnabled(!enabled);
     }
 
     public void setEnabled(boolean newState) {
+        if (!LicenseManager.isAuthorized()) {
+            return;
+        }
         if (this.enabled == newState) {
             return;
         }

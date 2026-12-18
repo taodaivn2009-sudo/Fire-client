@@ -1,6 +1,7 @@
 package com.fireclient.ui;
 
 import com.fireclient.FireClient;
+import com.fireclient.auth.LicenseManager;
 import com.fireclient.i18n.LanguageManager;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -9,6 +10,7 @@ import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;
@@ -30,10 +32,19 @@ public final class FireTitleScreen extends Screen {
     private FireButton languageButton;
     private FireButton fireClientSettingsButton;
     private FireButton quitButton;
+    private FireButton copyUuidButton;
+    private FireButton retryLicenseButton;
 
     private int emblemCenterY = 48;
     private float brandScale = 1.55f;
     private int emblemRadius = 11;
+
+    private int lockCardX;
+    private int lockCardY;
+    private int lockCardW;
+    private int lockCardH;
+    private boolean lockCardCompact = false;
+    private long copiedFeedbackUntilMs = 0L;
 
     public FireTitleScreen() {
         super(Text.literal("FireClient"));
@@ -159,6 +170,72 @@ public final class FireTitleScreen extends Screen {
                     }
                 }
         ));
+
+        // Compact FireClient License Lock Card geometry (never overlaps center menu stack)
+        int leftFreeSpace = centerX - btnW / 2 - 16;
+        boolean useSideCard = leftFreeSpace >= 156 && this.height >= 170;
+        if (useSideCard) {
+            this.lockCardCompact = false;
+            this.lockCardW = Math.min(206, leftFreeSpace);
+            this.lockCardH = 104;
+            this.lockCardX = 10;
+            this.lockCardY = this.height - this.lockCardH - 18;
+        } else {
+            this.lockCardCompact = true;
+            this.lockCardW = Math.min(248, this.width - 12);
+            this.lockCardH = 74;
+            this.lockCardX = Math.max(6, (this.width - this.lockCardW) / 2);
+            this.lockCardY = Math.max(24, this.height - this.lockCardH - 16);
+        }
+
+        int lockBtnPad = 8;
+        int lockBtnGap = 6;
+        int lockBtnH = this.lockCardCompact ? 17 : 19;
+        int lockBtnW = Math.max(56, (this.lockCardW - lockBtnPad * 2 - lockBtnGap) / 2);
+        int lockBtnY = this.lockCardY + this.lockCardH - lockBtnH - 7;
+
+        this.copyUuidButton = addDrawableChild(new FireButton(
+                this.lockCardX + lockBtnPad,
+                lockBtnY,
+                lockBtnW,
+                lockBtnH,
+                lang.text("fireclient.license.copy_uuid"),
+                FireButton.Style.DEFAULT,
+                () -> {
+                    if (LicenseManager.copyUuidToClipboard(this.client)) {
+                        this.copiedFeedbackUntilMs = System.currentTimeMillis() + 2000L;
+                    }
+                }
+        ));
+
+        this.retryLicenseButton = addDrawableChild(new FireButton(
+                this.lockCardX + lockBtnPad + lockBtnW + lockBtnGap,
+                lockBtnY,
+                lockBtnW,
+                lockBtnH,
+                lang.text("fireclient.license.retry"),
+                FireButton.Style.CRIMSON,
+                LicenseManager::verifyAsync
+        ));
+
+        syncLockControls(lang);
+    }
+
+    private void syncLockControls(LanguageManager lang) {
+        boolean locked = !LicenseManager.isAuthorized();
+        boolean verifying = LicenseManager.isVerifying();
+        boolean showCopied = System.currentTimeMillis() < copiedFeedbackUntilMs;
+
+        if (copyUuidButton != null) {
+            copyUuidButton.visible = locked;
+            copyUuidButton.active = locked;
+            copyUuidButton.setMessage(lang.text(showCopied ? "fireclient.license.copied" : "fireclient.license.copy_uuid"));
+        }
+        if (retryLicenseButton != null) {
+            retryLicenseButton.visible = locked;
+            retryLicenseButton.active = locked && !verifying;
+            retryLicenseButton.setMessage(lang.text(verifying ? "fireclient.license.checking_short" : "fireclient.license.retry"));
+        }
     }
 
     private void refreshButtonLabels() {
@@ -218,6 +295,13 @@ public final class FireTitleScreen extends Screen {
         context.drawTextWithShadow(this.textRenderer, brandRight, leftW, 0, FireTheme.TEXT_SECONDARY);
         context.getMatrices().pop();
 
+        syncLockControls(lang);
+
+        // Render compact FireClient license lock card background before buttons so FireButtons layer cleanly on top
+        if (!LicenseManager.isAuthorized()) {
+            renderCompactLicenseCard(context, lang);
+        }
+
         // Render buttons
         super.render(context, mouseX, mouseY, delta);
 
@@ -230,6 +314,44 @@ public final class FireTitleScreen extends Screen {
         if (8 + this.textRenderer.getWidth(watermark) + 12 < this.width - copyrightW - 8) {
             context.drawTextWithShadow(this.textRenderer, copyright, this.width - copyrightW - 8, footerY, FireTheme.TEXT_MUTED);
         }
+    }
+
+    private void renderCompactLicenseCard(DrawContext context, LanguageManager lang) {
+        int x = lockCardX;
+        int y = lockCardY;
+        int w = lockCardW;
+        int h = lockCardH;
+        int pad = 8;
+        int innerW = Math.max(80, w - pad * 2);
+
+        boolean checking = LicenseManager.getStatus() == LicenseManager.Status.CHECKING;
+        int accentCol = checking ? 0xFFF59E0B : FireTheme.CRIMSON_BRIGHT;
+
+        FireTheme.drawPanel(context, x, y, w, h, 0xEC11131B, checking ? 0xFF8C5B12 : FireTheme.CRIMSON);
+        FireTheme.drawHorizontalGradient(context, x + 1, y + 1, w - 2, 2,
+                checking ? 0xFFF59E0B : FireTheme.CRIMSON_BRIGHT,
+                checking ? 0xFFD97706 : FireTheme.CRIMSON_DARK);
+
+        int curY = y + 7;
+        String title = this.textRenderer.trimToWidth(lang.tr("fireclient.license.locked_title"), innerW);
+        context.drawTextWithShadow(this.textRenderer, title, x + pad, curY, accentCol);
+        curY += 12;
+
+        String reasonText = lang.tr(LicenseManager.getReasonTranslationKey());
+        List<OrderedText> lines = this.textRenderer.wrapLines(Text.literal(reasonText), innerW);
+        int maxLines = lockCardCompact ? 1 : 2;
+        for (int i = 0; i < Math.min(maxLines, lines.size()); i++) {
+            context.drawTextWithShadow(this.textRenderer, lines.get(i), x + pad, curY, FireTheme.TEXT_SECONDARY);
+            curY += 10;
+        }
+
+        // UUID recessed strip (lowercase, no hyphens)
+        int uuidBoxY = (copyUuidButton != null ? copyUuidButton.getY() : (y + h - 26)) - 20;
+        int uuidBoxH = 15;
+        FireTheme.drawPanel(context, x + pad, uuidBoxY, innerW, uuidBoxH, 0xEE0A0C12, FireTheme.BORDER);
+        String uuidDisplay = lang.tr("fireclient.license.uuid_inline", LicenseManager.getDisplayUuid());
+        String trimmedUuid = this.textRenderer.trimToWidth(uuidDisplay, innerW - 8);
+        context.drawTextWithShadow(this.textRenderer, trimmedUuid, x + pad + 4, uuidBoxY + 4, FireTheme.TEXT_PRIMARY);
     }
 
     private void renderTopRightBar(DrawContext context, int mouseX, int mouseY, FireClient fc, LanguageManager lang) {
