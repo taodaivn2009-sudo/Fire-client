@@ -1,0 +1,6 @@
+{
+  "name": "FireClient 1.21.4",
+  "description": "Complete client-side Minecraft 1.21.4 Fabric PvP mod with Lunar-style UI, bilingual EN/VI support, Zoom, visual-only Hitboxes, and Custom Crosshair.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

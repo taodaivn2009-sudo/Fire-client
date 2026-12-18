@@ -1,0 +1,30 @@
+# Gradle & Java
+.gradle/
+build/
+out/
+run/
+release-artifacts/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.log
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Web preview workspace
+node_modules/
+dist/
+.env
+.env.local

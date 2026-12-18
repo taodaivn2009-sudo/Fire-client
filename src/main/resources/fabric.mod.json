@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "fireclient",
+  "version": "${version}",
+  "name": "FireClient",
+  "description": "Lightweight Lunar-style Minecraft 1.21.4 PvP client mod with Zoom, visual-only Hitboxes, Custom Crosshair, and instant EN/VI bilingual support.",
+  "authors": [
+    "FireClient"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.fireclient.FireClient"
+    ]
+  },
+  "mixins": [
+    "fireclient.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
