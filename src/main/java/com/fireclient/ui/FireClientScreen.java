@@ -334,13 +334,14 @@ public final class FireClientScreen extends Screen {
 
         // Tab 1: MOD MENU
         String modsLabel = lang.tr("fireclient.tab.mods");
-        int modsW = Math.min(maxRight - curX, Math.max(compact ? 62 : 78, this.textRenderer.getWidth(modsLabel) + 24));
-        drawNavTabButton(context, mouseX, mouseY, curX, tabRowY, modsW, tabRowH, activeTab == NavTab.MODS, () -> {
-            FireTheme.drawGridIcon(context, curX + 10, tabRowY + tabRowH / 2, activeTab == NavTab.MODS ? 0xFFFFFFFF : FireTheme.textPrimary());
+        final int mx = curX;
+        int modsW = Math.min(maxRight - mx, Math.max(compact ? 62 : 78, this.textRenderer.getWidth(modsLabel) + 24));
+        drawNavTabButton(context, mouseX, mouseY, mx, tabRowY, modsW, tabRowH, activeTab == NavTab.MODS, () -> {
+            FireTheme.drawGridIcon(context, mx + 10, tabRowY + tabRowH / 2, activeTab == NavTab.MODS ? 0xFFFFFFFF : FireTheme.textPrimary());
             context.drawTextWithShadow(this.textRenderer, this.textRenderer.trimToWidth(modsLabel, Math.max(20, modsW - 22)),
-                    curX + 19, textY, activeTab == NavTab.MODS ? 0xFFFFFFFF : FireTheme.textPrimary());
+                    mx + 19, textY, activeTab == NavTab.MODS ? 0xFFFFFFFF : FireTheme.textPrimary());
         });
-        addZone(curX, tabRowY, modsW, tabRowH, false, () -> switchTab(NavTab.MODS));
+        addZone(mx, tabRowY, modsW, tabRowH, false, () -> switchTab(NavTab.MODS));
         curX += modsW + gap;
 
         int sqTabW = compact ? 24 : 28;
