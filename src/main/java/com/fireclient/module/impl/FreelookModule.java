@@ -13,8 +13,6 @@ import net.minecraft.util.math.MathHelper;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.List;
-
 /**
  * Freelook & Snaplook visual camera module.
  *
@@ -56,16 +54,18 @@ public final class FreelookModule extends Module {
         this.mode = addSetting(new ModeSetting(
                 "mode",
                 "fireclient.setting.freelook.mode",
+                "fireclient.setting.freelook.mode",
                 MODE_SNAPLOOK,
-                List.of(MODE_SNAPLOOK, MODE_FREELOOK),
-                "fireclient.setting.freelook.mode"
+                MODE_SNAPLOOK,
+                MODE_FREELOOK
         ));
         this.snapDirection = addSetting(new ModeSetting(
                 "snap_direction",
                 "fireclient.setting.freelook.snap_direction",
+                "fireclient.setting.freelook.snap",
                 SNAP_BACK,
-                List.of(SNAP_BACK, SNAP_FRONT),
-                "fireclient.setting.freelook.snap"
+                SNAP_BACK,
+                SNAP_FRONT
         ));
         this.snapDirection.visibleWhen(() -> MODE_SNAPLOOK.equalsIgnoreCase(mode.getValue()));
 

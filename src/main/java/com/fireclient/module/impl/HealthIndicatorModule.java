@@ -7,7 +7,6 @@ import com.fireclient.module.ModuleIcon;
 import com.fireclient.setting.BooleanSetting;
 import com.fireclient.setting.ModeSetting;
 
-import java.util.List;
 import java.util.Locale;
 
 /**
@@ -43,9 +42,10 @@ public final class HealthIndicatorModule extends Module {
         this.position = addSetting(new ModeSetting(
                 "position",
                 "fireclient.setting.health_indicator.position",
+                "fireclient.setting.health_indicator.pos",
                 POS_BELOW,
-                List.of(POS_BELOW, POS_ABOVE),
-                "fireclient.setting.health_indicator.pos"
+                POS_BELOW,
+                POS_ABOVE
         ));
         this.showBackground = addSetting(new BooleanSetting(
                 "show_background",

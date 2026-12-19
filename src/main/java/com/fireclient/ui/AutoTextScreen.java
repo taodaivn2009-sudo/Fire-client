@@ -132,10 +132,18 @@ public final class AutoTextScreen extends Screen {
             LanguageManager lang = fc.getLanguageManager();
 
             FireTheme.drawChamferedPanel(
-                    context, modalX, modalY, modalW, modalH,
-                    FireTheme.bgModal(), FireTheme.borderStrong(), 7
+                    context,
+                    modalX,
+                    modalY,
+                    modalW,
+                    modalH,
+                    FireTheme.bgPanel(),
+                    FireTheme.darken(FireTheme.bgPanel(), 0.78f),
+                    FireTheme.borderHover(),
+                    FireTheme.FLAME_GOLD,
+                    6
             );
-            FireTheme.drawHorizontalGradient(context, modalX + 7, modalY, modalW - 14, 2, FireTheme.FLAME_RED, FireTheme.FLAME_GOLD);
+            FireTheme.drawHorizontalGradient(context, modalX + 7, modalY, modalW - 14, 2, FireTheme.FLAME_CORE, FireTheme.FLAME_GOLD);
 
             int pad = 10;
             int headerY = modalY + 8;
@@ -225,7 +233,7 @@ public final class AutoTextScreen extends Screen {
             int h,
             LanguageManager lang
     ) {
-        FireTheme.drawPanel(context, x, y, w, h, FireTheme.bgSection(), FireTheme.border());
+        FireTheme.drawPanel(context, x, y, w, h, FireTheme.bgTopbar(), FireTheme.border());
 
         List<AutoTextModule.MacroEntry> list = module.getMacros();
         String header = lang.tr("fireclient.autotext.list_heading", list.size(), AutoTextModule.MAX_MACROS);
@@ -334,7 +342,7 @@ public final class AutoTextScreen extends Screen {
             int h,
             LanguageManager lang
     ) {
-        FireTheme.drawPanel(context, x, y, w, h, FireTheme.bgSection(), FireTheme.border());
+        FireTheme.drawPanel(context, x, y, w, h, FireTheme.bgTopbar(), FireTheme.border());
 
         int pad = 8;
         int ix = x + pad;
