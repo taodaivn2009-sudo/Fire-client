@@ -5,6 +5,7 @@ import com.fireclient.i18n.LanguageManager;
 import com.fireclient.input.Keybind;
 import com.fireclient.module.HudModule;
 import com.fireclient.module.Module;
+import com.fireclient.module.impl.AutoTextModule;
 import com.fireclient.module.impl.CrosshairModule;
 import com.fireclient.setting.BooleanSetting;
 import com.fireclient.setting.ColorSetting;
@@ -196,6 +197,24 @@ public final class ConfigManager {
                         }
                         crosshair.loadCustomGridSilent(rows);
                     }
+                    if (module instanceof AutoTextModule autoText && modObj.has("macros") && modObj.get("macros").isJsonArray()) {
+                        JsonArray macroArr = modObj.getAsJsonArray("macros");
+                        List<AutoTextModule.MacroEntry> loaded = new ArrayList<>(macroArr.size());
+                        for (JsonElement macroEl : macroArr) {
+                            if (!macroEl.isJsonObject()) {
+                                continue;
+                            }
+                            JsonObject mo = macroEl.getAsJsonObject();
+                            String id = mo.has("id") ? mo.get("id").getAsString() : null;
+                            Keybind kb = mo.has("keybind") && mo.get("keybind").isJsonObject()
+                                    ? readKeybind(mo.getAsJsonObject("keybind"))
+                                    : Keybind.none();
+                            String msg = mo.has("message") ? mo.get("message").getAsString() : "";
+                            boolean en = !mo.has("enabled") || mo.get("enabled").getAsBoolean();
+                            loaded.add(new AutoTextModule.MacroEntry(id, kb, msg, en));
+                        }
+                        autoText.loadMacrosSilent(loaded);
+                    }
                 }
             }
         } finally {
@@ -275,6 +294,18 @@ public final class ConfigManager {
                     gridArr.add(row);
                 }
                 modObj.add("customGrid", gridArr);
+            }
+            if (module instanceof AutoTextModule autoText) {
+                JsonArray macroArr = new JsonArray();
+                for (AutoTextModule.MacroEntry entry : autoText.getMacros()) {
+                    JsonObject mo = new JsonObject();
+                    mo.addProperty("id", entry.getId());
+                    mo.add("keybind", writeKeybind(entry.getKeybind()));
+                    mo.addProperty("message", entry.getMessage());
+                    mo.addProperty("enabled", entry.isEnabled());
+                    macroArr.add(mo);
+                }
+                modObj.add("macros", macroArr);
             }
             modulesObj.add(module.getId(), modObj);
         }

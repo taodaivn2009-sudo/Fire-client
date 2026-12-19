@@ -9,9 +9,12 @@ import com.fireclient.module.HudModule;
 import com.fireclient.module.Module;
 import com.fireclient.module.ModuleManager;
 import com.fireclient.module.impl.AutoLoginModule;
+import com.fireclient.module.impl.AutoTextModule;
 import com.fireclient.module.impl.BlockOverlayModule;
 import com.fireclient.module.impl.HitboxModule;
+import com.fireclient.module.impl.LightLevelOverlayModule;
 import com.fireclient.module.impl.ReachDisplayModule;
+import com.fireclient.module.impl.WaypointsModule;
 import com.fireclient.module.impl.ZoomModule;
 import com.fireclient.profile.ProfileManager;
 import com.fireclient.theme.ThemeManager;
@@ -235,6 +238,21 @@ public final class FireClient implements ClientModInitializer {
             return true;
         });
 
+        // Light Level Overlay & Waypoints world rendering (Sodium 0.6.13 & MobileGlues safe)
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(worldContext -> {
+            if (!LicenseManager.isAuthorized() || moduleManager == null) {
+                return;
+            }
+            LightLevelOverlayModule lightOverlay = moduleManager.getModule(LightLevelOverlayModule.class);
+            if (lightOverlay != null && LicenseManager.isModuleAllowed(lightOverlay.getId()) && lightOverlay.isEnabled()) {
+                lightOverlay.renderWorldOverlay(worldContext);
+            }
+            WaypointsModule waypoints = moduleManager.getModule(WaypointsModule.class);
+            if (waypoints != null && LicenseManager.isModuleAllowed(waypoints.getId()) && waypoints.isEnabled()) {
+                waypoints.renderWorldWaypoints(worldContext);
+            }
+        });
+
         LOGGER.info("FireClient initialized for Minecraft {} with {} modules", MC_VERSION, moduleManager.getModules().size());
     }
 
@@ -411,6 +429,12 @@ public final class FireClient implements ClientModInitializer {
         if (client.player == null || client.world == null || moduleManager == null) {
             return;
         }
+        if (action == GLFW.GLFW_PRESS) {
+            AutoTextModule autoText = moduleManager.getModule(AutoTextModule.class);
+            if (autoText != null && LicenseManager.isModuleAllowed(autoText.getId()) && autoText.handleKeyPress(client, keyCode)) {
+                return;
+            }
+        }
         for (Module module : moduleManager.getModules()) {
             if (!LicenseManager.isModuleAllowed(module.getId())) {
                 continue;
@@ -442,6 +466,12 @@ public final class FireClient implements ClientModInitializer {
         }
         if (client.player == null || client.world == null || moduleManager == null) {
             return;
+        }
+        if (action == GLFW.GLFW_PRESS) {
+            AutoTextModule autoText = moduleManager.getModule(AutoTextModule.class);
+            if (autoText != null && LicenseManager.isModuleAllowed(autoText.getId()) && autoText.handleMousePress(client, button)) {
+                return;
+            }
         }
         for (Module module : moduleManager.getModules()) {
             if (!LicenseManager.isModuleAllowed(module.getId())) {

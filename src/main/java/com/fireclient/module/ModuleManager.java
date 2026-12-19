@@ -5,6 +5,7 @@ import com.fireclient.auth.LicenseManager;
 import com.fireclient.module.impl.ArmorStatusModule;
 import com.fireclient.module.impl.AutoGgModule;
 import com.fireclient.module.impl.AutoLoginModule;
+import com.fireclient.module.impl.AutoTextModule;
 import com.fireclient.module.impl.AutoToolModule;
 import com.fireclient.module.impl.BlockOverlayModule;
 import com.fireclient.module.impl.ChatCustomizerModule;
@@ -18,12 +19,18 @@ import com.fireclient.module.impl.DurabilityHudModule;
 import com.fireclient.module.impl.DynamicFpsModule;
 import com.fireclient.module.impl.EntityCullingModule;
 import com.fireclient.module.impl.FpsModule;
+import com.fireclient.module.impl.FreelookModule;
+import com.fireclient.module.impl.FullbrightModule;
+import com.fireclient.module.impl.HealthIndicatorModule;
 import com.fireclient.module.impl.HitColorModule;
 import com.fireclient.module.impl.HitSoundModule;
 import com.fireclient.module.impl.HitboxModule;
 import com.fireclient.module.impl.ItemCounterModule;
+import com.fireclient.module.impl.ItemPhysicsModule;
 import com.fireclient.module.impl.KeystrokesModule;
+import com.fireclient.module.impl.LightLevelOverlayModule;
 import com.fireclient.module.impl.LowFireModule;
+import com.fireclient.module.impl.MenuBlurModule;
 import com.fireclient.module.impl.NametagModule;
 import com.fireclient.module.impl.NoHurtCamModule;
 import com.fireclient.module.impl.ParticleOptimizerModule;
@@ -40,7 +47,9 @@ import com.fireclient.module.impl.TabPingModule;
 import com.fireclient.module.impl.TargetHudModule;
 import com.fireclient.module.impl.TimeWeatherModule;
 import com.fireclient.module.impl.TntTimerModule;
+import com.fireclient.module.impl.ToggleSneakModule;
 import com.fireclient.module.impl.ToggleSprintModule;
+import com.fireclient.module.impl.WaypointsModule;
 import com.fireclient.module.impl.ZoomModule;
 import net.minecraft.client.MinecraftClient;
 
@@ -76,6 +85,7 @@ public final class ModuleManager {
         register(new TntTimerModule());
         register(new ReachDisplayModule());
         register(new NoHurtCamModule());
+        register(new HealthIndicatorModule());
 
         // Survival
         register(new CoordinatesModule());
@@ -84,6 +94,8 @@ public final class ModuleManager {
         register(new ItemCounterModule());
         register(new PotionEffectsModule());
         register(new AutoLoginModule());
+        register(new WaypointsModule());
+        register(new LightLevelOverlayModule());
 
         // Visual & Core HUD
         register(new CrosshairModule());
@@ -97,6 +109,10 @@ public final class ModuleManager {
         register(new TabPingModule());
         register(new NametagModule());
         register(new ScrollableTooltipsModule());
+        register(new FreelookModule());
+        register(new FullbrightModule());
+        register(new ItemPhysicsModule());
+        register(new MenuBlurModule());
 
         // Performance
         register(new PerformanceModule());
@@ -108,11 +124,13 @@ public final class ModuleManager {
         register(new PingDisplayModule());
         register(new DirectionHudModule());
         register(new SystemHudModule());
+        register(new ToggleSneakModule());
 
         // Utility
         register(new AutoGgModule());
         register(new SoundChangerModule());
         register(new QuickReconnectModule());
+        register(new AutoTextModule());
     }
 
     public void register(Module module) {

@@ -60,6 +60,16 @@ public final class Keybind {
         return mouse && code != UNBOUND_CODE && code == mouseButton;
     }
 
+    public boolean isCurrentlyDown(long windowHandle) {
+        if (windowHandle == 0L || isUnbound()) {
+            return false;
+        }
+        if (mouse) {
+            return GLFW.glfwGetMouseButton(windowHandle, code) == GLFW.GLFW_PRESS;
+        }
+        return GLFW.glfwGetKey(windowHandle, code) == GLFW.GLFW_PRESS;
+    }
+
     public String getDisplayName(LanguageManager lang) {
         if (isUnbound()) {
             return lang != null ? lang.tr("fireclient.ui.key_none") : "NONE";

@@ -32,7 +32,15 @@
     "HandledScreenAccessor",
     "DrawContextMixin",
     "SoundSystemMixin",
-    "DisconnectedScreenMixin"
+    "DisconnectedScreenMixin",
+    "LivingEntityRenderStateMixin",
+    "CameraMixin",
+    "EntityMixin",
+    "LightmapTextureManagerMixin",
+    "ItemEntityRenderStateMixin",
+    "ItemEntityRendererMixin",
+    "GameOptionsMixin",
+    "KeyboardInputMixin"
   ],
   "injectors": {
     "defaultRequire": 1

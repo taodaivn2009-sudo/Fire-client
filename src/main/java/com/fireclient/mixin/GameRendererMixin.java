@@ -2,6 +2,7 @@ package com.fireclient.mixin;
 
 import com.fireclient.FireClient;
 import com.fireclient.auth.LicenseManager;
+import com.fireclient.module.impl.MenuBlurModule;
 import com.fireclient.module.impl.NoHurtCamModule;
 import com.fireclient.module.impl.ZoomModule;
 import net.minecraft.client.MinecraftClient;
@@ -88,5 +89,20 @@ public abstract class GameRendererMixin {
             }
         }
         ci.cancel();
+    }
+
+    @Inject(method = "renderBlur", at = @At("HEAD"), cancellable = true)
+    private void fireclient$toggleNativeMenuBlur(CallbackInfo ci) {
+        if (!LicenseManager.isAuthorized()) {
+            return;
+        }
+        FireClient fc = FireClient.getInstance();
+        if (fc == null || fc.getModuleManager() == null) {
+            return;
+        }
+        MenuBlurModule menuBlur = fc.getModuleManager().getModule(MenuBlurModule.class);
+        if (menuBlur != null && menuBlur.isEnabled() && !menuBlur.isBlurEnabled()) {
+            ci.cancel();
+        }
     }
 }

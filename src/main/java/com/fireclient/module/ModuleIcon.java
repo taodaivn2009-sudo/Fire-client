@@ -47,6 +47,15 @@ public enum ModuleIcon {
     AUTO_GG,
     SOUND_CHANGER,
     QUICK_RECONNECT,
+    HEALTH_INDICATOR,
+    WAYPOINTS,
+    LIGHT_LEVEL,
+    FREELOOK,
+    FULLBRIGHT,
+    ITEM_PHYSICS,
+    MENU_BLUR,
+    TOGGLE_SNEAK,
+    AUTO_TEXT,
     GENERIC;
 
     /**
@@ -97,6 +106,15 @@ public enum ModuleIcon {
             case AUTO_GG -> drawAutoGgIcon(context, cx, cy, color);
             case SOUND_CHANGER -> drawSoundChangerIcon(context, cx, cy, color);
             case QUICK_RECONNECT -> drawQuickReconnectIcon(context, cx, cy, color);
+            case HEALTH_INDICATOR -> drawHealthIndicatorIcon(context, cx, cy, color);
+            case WAYPOINTS -> drawWaypointsIcon(context, cx, cy, color);
+            case LIGHT_LEVEL -> drawLightLevelIcon(context, cx, cy, color);
+            case FREELOOK -> drawFreelookIcon(context, cx, cy, color);
+            case FULLBRIGHT -> drawFullbrightIcon(context, cx, cy, color);
+            case ITEM_PHYSICS -> drawItemPhysicsIcon(context, cx, cy, color);
+            case MENU_BLUR -> drawMenuBlurIcon(context, cx, cy, color);
+            case TOGGLE_SNEAK -> drawToggleSneakIcon(context, cx, cy, color);
+            case AUTO_TEXT -> drawAutoTextIcon(context, cx, cy, color);
             case GENERIC -> drawGenericIcon(context, cx, cy, color);
         }
     }
@@ -473,6 +491,92 @@ public enum ModuleIcon {
         ctx.fill(cx - 6, cy + 6, cx + 6, cy + 8, color);
         ctx.fill(cx + 6, cy, cx + 8, cy + 6, color);
         ctx.fill(cx + 3, cy - 9, cx + 8, cy - 4, color);
+    }
+
+    private void drawHealthIndicatorIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Pixel heart silhouette
+        ctx.fill(cx - 7, cy - 6, cx - 2, cy - 2, color);
+        ctx.fill(cx + 2, cy - 6, cx + 7, cy - 2, color);
+        ctx.fill(cx - 8, cy - 4, cx + 8, cy + 1, color);
+        ctx.fill(cx - 6, cy + 1, cx + 6, cy + 4, color);
+        ctx.fill(cx - 4, cy + 4, cx + 4, cy + 6, color);
+        ctx.fill(cx - 2, cy + 6, cx + 2, cy + 8, color);
+    }
+
+    private void drawWaypointsIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Map pin marker with center cutout
+        ctx.fill(cx - 5, cy - 9, cx + 5, cy - 1, color);
+        ctx.fill(cx - 7, cy - 7, cx + 7, cy - 2, color);
+        ctx.fill(cx - 4, cy - 1, cx + 4, cy + 3, color);
+        ctx.fill(cx - 2, cy + 3, cx + 2, cy + 7, color);
+        ctx.fill(cx - 1, cy + 7, cx + 1, cy + 9, color);
+        ctx.fill(cx - 2, cy - 6, cx + 2, cy - 2, 0xCC140707);
+    }
+
+    private void drawLightLevelIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Spawn-check X mark inside ground tile frame
+        ctx.drawBorder(cx - 9, cy - 9, 18, 18, color);
+        for (int i = -6; i <= 6; i++) {
+            ctx.fill(cx + i - 1, cy + i - 1, cx + i + 1, cy + i + 1, color);
+            ctx.fill(cx + i - 1, cy - i - 1, cx + i + 1, cy - i + 1, color);
+        }
+    }
+
+    private void drawFreelookIcon(DrawContext ctx, int cx, int cy, int color) {
+        // 360 orbit ring around center eye
+        ctx.drawBorder(cx - 9, cy - 5, 18, 10, color);
+        ctx.fill(cx - 2, cy - 2, cx + 2, cy + 2, color);
+        ctx.fill(cx - 4, cy - 8, cx + 4, cy - 7, color);
+        ctx.fill(cx - 4, cy + 7, cx + 4, cy + 8, color);
+    }
+
+    private void drawFullbrightIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Radiant sun core + 8 beams
+        ctx.fill(cx - 4, cy - 4, cx + 4, cy + 4, color);
+        ctx.fill(cx - 1, cy - 9, cx + 1, cy - 6, color);
+        ctx.fill(cx - 1, cy + 6, cx + 1, cy + 9, color);
+        ctx.fill(cx - 9, cy - 1, cx - 6, cy + 1, color);
+        ctx.fill(cx + 6, cy - 1, cx + 9, cy + 1, color);
+        ctx.fill(cx - 7, cy - 7, cx - 5, cy - 5, color);
+        ctx.fill(cx + 5, cy - 7, cx + 7, cy - 5, color);
+        ctx.fill(cx - 7, cy + 5, cx - 5, cy + 7, color);
+        ctx.fill(cx + 5, cy + 5, cx + 7, cy + 7, color);
+    }
+
+    private void drawItemPhysicsIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Flat dropped cube resting on ground line with falling trail
+        ctx.fill(cx - 9, cy + 5, cx + 9, cy + 7, color);
+        ctx.fill(cx - 6, cy + 1, cx + 6, cy + 4, color);
+        ctx.fill(cx - 1, cy - 8, cx + 1, cy - 5, color);
+        ctx.fill(cx - 1, cy - 3, cx + 1, cy - 1, color);
+    }
+
+    private void drawMenuBlurIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Frosted layered panes
+        int soft = (color & 0x00FFFFFF) | 0x77000000;
+        ctx.fill(cx - 9, cy - 7, cx + 3, cy + 5, soft);
+        ctx.drawBorder(cx - 9, cy - 7, 12, 12, color);
+        ctx.drawBorder(cx - 3, cy - 3, 12, 12, color);
+        ctx.fill(cx - 1, cy - 1, cx + 7, cy + 7, (color & 0x00FFFFFF) | 0x44000000);
+    }
+
+    private void drawToggleSneakIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Downward crouch chevron + ground bar
+        for (int i = 0; i < 6; i++) {
+            ctx.fill(cx - 6 + i, cy - 6 + i, cx - 4 + i, cy - 4 + i, color);
+            ctx.fill(cx + 4 - i, cy - 6 + i, cx + 6 - i, cy - 4 + i, color);
+        }
+        ctx.fill(cx - 8, cy + 4, cx + 8, cy + 7, color);
+    }
+
+    private void drawAutoTextIcon(DrawContext ctx, int cx, int cy, int color) {
+        // Macro command prompt "/>" keycap
+        ctx.drawBorder(cx - 9, cy - 7, 18, 14, color);
+        for (int i = -3; i <= 3; i++) {
+            ctx.fill(cx - 4 + i / 2, cy - i, cx - 2 + i / 2, cy - i + 1, color);
+        }
+        ctx.fill(cx + 1, cy - 3, cx + 6, cy - 1, color);
+        ctx.fill(cx + 1, cy + 1, cx + 5, cy + 3, color);
     }
 
     private void drawGenericIcon(DrawContext ctx, int cx, int cy, int color) {

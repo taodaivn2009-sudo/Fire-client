@@ -7,7 +7,9 @@ import com.fireclient.input.Keybind;
 import com.fireclient.module.Module;
 import com.fireclient.module.ModuleCategory;
 import com.fireclient.module.impl.AutoLoginModule;
+import com.fireclient.module.impl.AutoTextModule;
 import com.fireclient.module.impl.CrosshairModule;
+import com.fireclient.module.impl.WaypointsModule;
 import com.fireclient.profile.ProfileManager;
 import com.fireclient.setting.BooleanSetting;
 import com.fireclient.setting.ColorSetting;
@@ -1538,6 +1540,94 @@ public final class FireClientScreen extends Screen {
             addZone(btnX, btnY, btnW, btnH, true, () -> {
                 if (this.client != null) {
                     this.client.setScreen(new AutoLoginScreen(this, autoLogin));
+                }
+            });
+
+            curY += cardH + 8;
+        }
+
+        if (module instanceof WaypointsModule waypointsMod) {
+            int cardH = 68;
+            FireTheme.drawPanel(context, innerX, curY, innerW, cardH, FireTheme.bgCard(), FireTheme.border());
+
+            int wpCount = waypointsMod.getStorage().getTotalCount();
+            context.drawTextWithShadow(
+                    this.textRenderer,
+                    this.textRenderer.trimToWidth(lang.tr("fireclient.waypoints.saved_summary", wpCount), innerW - 20),
+                    innerX + 10,
+                    curY + 9,
+                    FireTheme.FLAME_GOLD
+            );
+            context.drawTextWithShadow(
+                    this.textRenderer,
+                    this.textRenderer.trimToWidth(lang.tr("fireclient.waypoints.settings_hint"), innerW - 20),
+                    innerX + 10,
+                    curY + 23,
+                    FireTheme.textSecondary()
+            );
+
+            String openLabel = lang.tr("fireclient.waypoints.open_manager");
+            int btnW = Math.min(innerW - 20, Math.max(120, this.textRenderer.getWidth(openLabel) + 24));
+            int btnH = 22;
+            int btnX = innerX + 10;
+            int btnY = curY + cardH - btnH - 8;
+            boolean btnHov = inViewport && isInside(mouseX, mouseY, btnX, btnY, btnW, btnH);
+            FireTheme.drawInfernalButton(context, btnX, btnY, btnW, btnH, btnHov ? 1.0f : 0.0f, true, false, false);
+            context.drawCenteredTextWithShadow(
+                    this.textRenderer,
+                    this.textRenderer.trimToWidth(openLabel, Math.max(24, btnW - 8)),
+                    btnX + btnW / 2,
+                    btnY + 7,
+                    0xFFFFFFFF
+            );
+            addZone(btnX, btnY, btnW, btnH, true, () -> {
+                if (this.client != null) {
+                    this.client.setScreen(new WaypointsScreen(this, waypointsMod));
+                }
+            });
+
+            curY += cardH + 8;
+        }
+
+        if (module instanceof AutoTextModule autoTextMod) {
+            int cardH = 68;
+            FireTheme.drawPanel(context, innerX, curY, innerW, cardH, FireTheme.bgCard(), FireTheme.border());
+
+            context.drawTextWithShadow(
+                    this.textRenderer,
+                    this.textRenderer.trimToWidth(
+                            lang.tr("fireclient.autotext.saved_summary", autoTextMod.getMacroCount(), AutoTextModule.MAX_MACROS),
+                            innerW - 20
+                    ),
+                    innerX + 10,
+                    curY + 9,
+                    FireTheme.FLAME_GOLD
+            );
+            context.drawTextWithShadow(
+                    this.textRenderer,
+                    this.textRenderer.trimToWidth(lang.tr("fireclient.autotext.settings_hint"), innerW - 20),
+                    innerX + 10,
+                    curY + 23,
+                    FireTheme.textSecondary()
+            );
+
+            String openLabel = lang.tr("fireclient.autotext.open_manager");
+            int btnW = Math.min(innerW - 20, Math.max(120, this.textRenderer.getWidth(openLabel) + 24));
+            int btnH = 22;
+            int btnX = innerX + 10;
+            int btnY = curY + cardH - btnH - 8;
+            boolean btnHov = inViewport && isInside(mouseX, mouseY, btnX, btnY, btnW, btnH);
+            FireTheme.drawInfernalButton(context, btnX, btnY, btnW, btnH, btnHov ? 1.0f : 0.0f, true, false, false);
+            context.drawCenteredTextWithShadow(
+                    this.textRenderer,
+                    this.textRenderer.trimToWidth(openLabel, Math.max(24, btnW - 8)),
+                    btnX + btnW / 2,
+                    btnY + 7,
+                    0xFFFFFFFF
+            );
+            addZone(btnX, btnY, btnW, btnH, true, () -> {
+                if (this.client != null) {
+                    this.client.setScreen(new AutoTextScreen(this, autoTextMod));
                 }
             });
 
