@@ -111,12 +111,7 @@ public final class CrosshairEditorScreen extends Screen {
                     return;
                 }
             }
-            if (FireTheme.isDark()) {
-                context.fillGradient(0, 0, this.width, this.height, 0xFF0C0204, 0xFF210706);
-                context.fillGradient(0, this.height / 2, this.width, this.height, 0x00FF4D08, 0x36FF4D08);
-            } else {
-                context.fillGradient(0, 0, this.width, this.height, 0xFFF5ECE4, 0xFFEBDDD2);
-            }
+            FireTheme.drawMenuBackdrop(context, this.width, this.height);
             return;
         }
         context.fill(0, 0, this.width, this.height, FireTheme.bgBackdrop());
@@ -137,7 +132,7 @@ public final class CrosshairEditorScreen extends Screen {
             FireClient fc = FireClient.getInstance();
             LanguageManager lang = fc.getLanguageManager();
 
-        // Main Infernal Obsidian Modal Container
+        // Main Themed Modal Container
         FireTheme.drawChamferedPanel(
                 context,
                 modalX,
@@ -145,9 +140,9 @@ public final class CrosshairEditorScreen extends Screen {
                 modalW,
                 modalH,
                 FireTheme.bgPanel(),
-                FireTheme.darken(FireTheme.bgPanel(), 0.78f),
+                FireTheme.darken(FireTheme.bgPanel(), 0.84f),
                 FireTheme.borderHover(),
-                FireTheme.FLAME_GOLD,
+                FireTheme.accentBright(),
                 4
         );
 
@@ -174,7 +169,7 @@ public final class CrosshairEditorScreen extends Screen {
                 lang.tr("fireclient.crosshair_editor.done"),
                 doneX + doneW / 2,
                 doneY + 5,
-                0xFFFFFFFF
+                FireTheme.textOnAccent()
         );
         addZone(doneX, doneY, doneW, doneH, this::close);
 
@@ -213,7 +208,7 @@ public final class CrosshairEditorScreen extends Screen {
                 this.textRenderer.trimToWidth(lang.tr(modOn ? "fireclient.ui.on" : "fireclient.ui.off"), modToggleW - 4),
                 rightX + 7 + modToggleW / 2,
                 modToggleY + 4,
-                0xFFFFFFFF
+                modOn ? FireTheme.textOnAccent() : FireTheme.textPrimary()
         );
         addZone(rightX + 7, modToggleY, modToggleW, 16, crosshair::toggle);
         curY += previewH + 6;
@@ -229,7 +224,7 @@ public final class CrosshairEditorScreen extends Screen {
                 this.textRenderer.trimToWidth(symLabel, rightW - 8),
                 rightX + rightW / 2,
                 curY + 5,
-                0xFFFFFFFF
+                symOn ? FireTheme.textOnAccent() : FireTheme.textPrimary()
         );
         addZone(rightX, curY, rightW, toolH, crosshair.getSymmetrySetting()::toggle);
         curY += toolH + 5;
@@ -242,7 +237,7 @@ public final class CrosshairEditorScreen extends Screen {
                 this.textRenderer.trimToWidth(lang.tr("fireclient.crosshair_editor.clear"), halfW - 6),
                 rightX + halfW / 2,
                 curY + 5,
-                0xFFFFFFFF
+                FireTheme.textPrimary()
         );
         addZone(rightX, curY, halfW, toolH, crosshair::clearCustomGrid);
 
@@ -255,7 +250,7 @@ public final class CrosshairEditorScreen extends Screen {
                 this.textRenderer.trimToWidth(lang.tr("fireclient.crosshair_editor.reset"), resetW - 6),
                 resetX + resetW / 2,
                 curY + 5,
-                0xFFFFFFFF
+                FireTheme.textPrimary()
         );
         addZone(resetX, curY, resetW, toolH, crosshair::resetCustomGrid);
         curY += toolH + 6;
@@ -275,9 +270,9 @@ public final class CrosshairEditorScreen extends Screen {
             }
             boolean selected = rgb == currentRgb;
             context.fill(sx, curY, sx + swSize, curY + swSize, 0xFF000000 | rgb);
-            context.drawBorder(sx, curY, swSize, swSize, selected ? FireTheme.FLAME_GOLD : FireTheme.border());
+            context.drawBorder(sx, curY, swSize, swSize, selected ? FireTheme.accentBright() : FireTheme.border());
             if (selected) {
-                context.drawBorder(sx - 1, curY - 1, swSize + 2, swSize + 2, 0xFFFFFFFF);
+                context.drawBorder(sx - 1, curY - 1, swSize + 2, swSize + 2, FireTheme.textPrimary());
             }
             final int chosenRgb = rgb;
             addZone(sx, curY, swSize, swSize, () -> colorSetting.setRgba(
@@ -299,7 +294,7 @@ public final class CrosshairEditorScreen extends Screen {
                 this.textRenderer.trimToWidth(outLabel, rightW - 8),
                 rightX + rightW / 2,
                 curY + 5,
-                0xFFFFFFFF
+                outOn ? FireTheme.textOnAccent() : FireTheme.textPrimary()
         );
         addZone(rightX, curY, rightW, toolH, crosshair.getOutlineSetting()::toggle);
         curY += toolH + 6;
@@ -310,7 +305,7 @@ public final class CrosshairEditorScreen extends Screen {
         double opNorm = (colorSetting.getAlpha() - 25.0) / 230.0;
         boolean opHov = isInside(mouseX, mouseY, rightX, curY, rightW, 16);
         FireTheme.drawInfernalSlider(context, rightX, curY, rightW, 16, opNorm, opHov || draggingOpacity, false);
-        context.drawCenteredTextWithShadow(this.textRenderer, opText, rightX + rightW / 2, curY + 4, 0xFFFFFFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, opText, rightX + rightW / 2, curY + 4, FireTheme.textPrimary());
         addClickZone(rightX, curY, rightW, 16, (cx, cy) -> {
             draggingOpacity = true;
             draggingScale = false;
@@ -326,7 +321,7 @@ public final class CrosshairEditorScreen extends Screen {
         double scaleNorm = crosshair.getCustomScaleSetting().getNormalized();
         boolean scHov = isInside(mouseX, mouseY, rightX, curY, rightW, 16);
         FireTheme.drawInfernalSlider(context, rightX, curY, rightW, 16, scaleNorm, scHov || draggingScale, false);
-        context.drawCenteredTextWithShadow(this.textRenderer, scaleText, rightX + rightW / 2, curY + 4, 0xFFFFFFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, scaleText, rightX + rightW / 2, curY + 4, FireTheme.textPrimary());
         addClickZone(rightX, curY, rightW, 16, (cx, cy) -> {
             draggingScale = true;
             draggingOpacity = false;
@@ -347,7 +342,7 @@ public final class CrosshairEditorScreen extends Screen {
 
     private void renderPixelGrid(DrawContext context, int mouseX, int mouseY, LanguageManager lang) {
         // Frame around 15x15 canvas
-        FireTheme.drawPanel(context, gridX - 3, gridY - 3, gridPixelW + 6, gridPixelW + 6, 0xF0110506, FireTheme.borderHover());
+        FireTheme.drawPanel(context, gridX - 3, gridY - 3, gridPixelW + 6, gridPixelW + 6, FireTheme.bgInput(), FireTheme.borderHover());
 
         int hoverGx = -1;
         int hoverGy = -1;
@@ -372,11 +367,11 @@ public final class CrosshairEditorScreen extends Screen {
 
                 int bg;
                 if (isCenter) {
-                    bg = 0xFF3E190C;
+                    bg = FireTheme.accentSoftBg();
                 } else if (isAxis) {
-                    bg = darkTile ? 0xFF28100C : 0xFF230E0B;
+                    bg = darkTile ? FireTheme.bgCardHover() : FireTheme.bgControl();
                 } else {
-                    bg = darkTile ? 0xFF1A0A09 : 0xFF150808;
+                    bg = darkTile ? FireTheme.bgCard() : FireTheme.bgInput();
                 }
                 context.fill(cx, cy, cx + cellSize, cy + cellSize, bg);
 
@@ -390,12 +385,13 @@ public final class CrosshairEditorScreen extends Screen {
                 }
 
                 // Subtle grid cell border
-                context.fill(cx, cy, cx + cellSize, cy + 1, 0x33663020);
-                context.fill(cx, cy, cx + 1, cy + cellSize, 0x33663020);
+                int cellLine = FireTheme.withAlpha(FireTheme.border(), 0x44);
+                context.fill(cx, cy, cx + cellSize, cy + 1, cellLine);
+                context.fill(cx, cy, cx + 1, cy + cellSize, cellLine);
 
-                // Center (7,7) golden alignment marker
+                // Center (7,7) alignment marker
                 if (isCenter) {
-                    context.drawBorder(cx, cy, cellSize, cellSize, FireTheme.FLAME_GOLD);
+                    context.drawBorder(cx, cy, cellSize, cellSize, FireTheme.accentBright());
                 }
 
                 // Hover + 4-way Symmetry mirror preview outline
@@ -406,9 +402,9 @@ public final class CrosshairEditorScreen extends Screen {
                         (gx == mx && gy == my)
                 );
                 if (isHoveredCell) {
-                    context.drawBorder(cx, cy, cellSize, cellSize, 0xFFFFFFFF);
+                    context.drawBorder(cx, cy, cellSize, cellSize, FireTheme.textPrimary());
                 } else if (isSymMirror) {
-                    context.drawBorder(cx, cy, cellSize, cellSize, 0xBBFFAA33);
+                    context.drawBorder(cx, cy, cellSize, cellSize, FireTheme.withAlpha(FireTheme.accentBright(), 0xBB));
                 }
             }
         }

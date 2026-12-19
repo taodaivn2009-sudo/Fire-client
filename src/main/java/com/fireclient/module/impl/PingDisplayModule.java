@@ -70,7 +70,7 @@ public final class PingDisplayModule extends HudModule {
 
     private int getLatencyColor(int pingMs) {
         if (!colorCoded.isEnabled()) {
-            return textColor.getArgb();
+            return resolveHudTextColor(textColor);
         }
         if (pingMs < 0) {
             return FireTheme.textSecondary();
@@ -140,7 +140,7 @@ public final class PingDisplayModule extends HudModule {
             valueColor = getLatencyColor(45);
         } else if (singleplayer) {
             valueText = "Local";
-            valueColor = colorCoded.isEnabled() ? 0xFF55FFAA : textColor.getArgb();
+            valueColor = colorCoded.isEnabled() ? 0xFF55FFAA : resolveHudTextColor(textColor);
         } else {
             int ping = readPlayerPing(client);
             valueText = ping >= 0 ? (ping + " ms") : "...";
@@ -151,7 +151,7 @@ public final class PingDisplayModule extends HudModule {
         int totalW = prefixW + client.textRenderer.getWidth(valueText);
         int startX = (w - totalW) / 2;
 
-        context.drawTextWithShadow(client.textRenderer, prefix, startX, textY, textColor.getArgb());
+        context.drawTextWithShadow(client.textRenderer, prefix, startX, textY, resolveHudTextColor(textColor));
         context.drawTextWithShadow(client.textRenderer, valueText, startX + prefixW, textY, valueColor);
     }
 }

@@ -146,7 +146,7 @@ public final class PotionEffectsModule extends HudModule {
             FireTheme.drawPanel(context, 0, 0, w, h, FireTheme.hudBg(), FireTheme.hudBorder());
         }
 
-        int primaryCol = textColor.getArgb();
+        int primaryCol = resolveHudTextColor(textColor);
 
         for (int i = 0; i < effects.size(); i++) {
             StatusEffectInstance effect = effects.get(i);

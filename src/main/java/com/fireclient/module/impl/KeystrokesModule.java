@@ -181,7 +181,7 @@ public final class KeystrokesModule extends HudModule {
         int border = pressed ? FireTheme.accentBright() : FireTheme.hudBorder();
         FireTheme.drawPanel(ctx, x, y, w, h, bg, border);
 
-        int col = pressed ? 0xFFFFFFFF : textColor.getArgb();
+        int col = pressed ? 0xFFFFFFFF : resolveHudTextColor(textColor);
         if (subtitle == null) {
             int ty = y + (h - client.textRenderer.fontHeight) / 2 + 1;
             ctx.drawCenteredTextWithShadow(client.textRenderer, title, x + w / 2, ty, col);
@@ -202,6 +202,6 @@ public final class KeystrokesModule extends HudModule {
         int barW = Math.max(14, w - 22);
         int barX = x + (w - barW) / 2;
         int barY = y + h / 2 - 1;
-        ctx.fill(barX, barY, barX + barW, barY + 2, pressed ? 0xFFFFFFFF : textColor.getArgb());
+        ctx.fill(barX, barY, barX + barW, barY + 2, pressed ? 0xFFFFFFFF : resolveHudTextColor(textColor));
     }
 }

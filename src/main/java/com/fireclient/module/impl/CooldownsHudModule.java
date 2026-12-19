@@ -171,7 +171,7 @@ public final class CooldownsHudModule extends HudModule {
         for (RenderRow row : rows) {
             context.drawItem(row.stack, 3, curY + 2);
             String secText = String.format(Locale.ROOT, "%.1fs", Math.max(0.1f, row.remainingSec));
-            int textCol = row.remainingSec <= 1.0f ? FireTheme.FLAME_GOLD : textColor.getArgb();
+            int textCol = row.remainingSec <= 1.0f ? FireTheme.statusWarning() : resolveHudTextColor(textColor);
             context.drawTextWithShadow(client.textRenderer, secText, 23, curY + 4, textCol);
 
             // Mini cooldown progress bar
@@ -179,7 +179,7 @@ public final class CooldownsHudModule extends HudModule {
             int barY = curY + 15;
             int barW = ROW_W - 27;
             int fillW = Math.max(1, Math.round(barW * Math.max(0.0f, Math.min(1.0f, row.progress))));
-            context.fill(barX, barY, barX + barW, barY + 2, 0x66220B09);
+            context.fill(barX, barY, barX + barW, barY + 2, FireTheme.withAlpha(FireTheme.borderSubtle(), 0x88));
             context.fill(barX, barY, barX + fillW, barY + 2, FireTheme.accentBright());
 
             curY += ROW_H + ROW_GAP;

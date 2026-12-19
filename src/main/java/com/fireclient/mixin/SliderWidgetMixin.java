@@ -49,7 +49,9 @@ public abstract class SliderWidgetMixin extends ClickableWidget {
 
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc != null && mc.textRenderer != null) {
-            int baseRgb = this.active ? (hovered ? 0x00FFFFFF : 0x00FFF1E4) : 0x008A685A;
+            int baseRgb = this.active
+                    ? ((hovered ? 0x00FFFFFF : FireTheme.textPrimary()) & 0x00FFFFFF)
+                    : (FireTheme.textMuted() & 0x00FFFFFF);
             int alphaByte = MathHelper.clamp(MathHelper.ceil(this.alpha * 255.0f), 4, 255);
             this.drawScrollableText(context, mc.textRenderer, 2, (alphaByte << 24) | baseRgb);
         }

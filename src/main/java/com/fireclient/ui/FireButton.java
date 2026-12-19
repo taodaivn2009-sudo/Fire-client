@@ -63,10 +63,16 @@ public final class FireButton extends ClickableWidget {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null) {
             TextRenderer textRenderer = client.textRenderer;
-            int baseText = style == Style.SUBTLE_DANGER ? 0xFFF2B8A6 : 0xFFFFF1E4;
-            int textColor = this.active
-                    ? FireTheme.lerpColor(baseText, 0xFFFFFFFF, hoverProgress)
-                    : FireTheme.TEXT_MUTED;
+            int textColor;
+            if (!this.active) {
+                textColor = FireTheme.textMuted();
+            } else if (style == Style.CRIMSON) {
+                textColor = FireTheme.textOnAccent();
+            } else if (style == Style.SUBTLE_DANGER) {
+                textColor = FireTheme.lerpColor(FireTheme.textPrimary(), FireTheme.statusError(), 0.25f * (1.0f - hoverProgress));
+            } else {
+                textColor = FireTheme.textPrimary();
+            }
             int textY = y + (h - textRenderer.fontHeight) / 2 + 1;
             context.drawCenteredTextWithShadow(textRenderer, this.getMessage(), x + w / 2, textY, textColor);
         }

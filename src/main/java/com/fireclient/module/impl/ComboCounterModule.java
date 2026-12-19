@@ -151,7 +151,7 @@ public final class ComboCounterModule extends HudModule {
         }
         String label = getLabel(editing);
         int textY = (h - client.textRenderer.fontHeight) / 2 + 1;
-        int col = (comboCount >= 3 || editing) ? FireTheme.accentBright() : textColor.getArgb();
+        int col = (comboCount >= 3 || editing) ? FireTheme.accentBright() : resolveHudTextColor(textColor);
         context.drawCenteredTextWithShadow(client.textRenderer, label, w / 2, textY, col);
     }
 }

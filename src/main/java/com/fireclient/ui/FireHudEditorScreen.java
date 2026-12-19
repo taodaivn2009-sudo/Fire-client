@@ -121,8 +121,9 @@ public final class FireHudEditorScreen extends Screen {
 
             int borderCol = draggingModule == hud
                     ? FireTheme.accentBright()
-                    : (hovered ? FireTheme.textPrimary() : FireTheme.HUD_EDIT_BORDER);
-            context.fill(bx, by, bx + boxW, by + boxH, hovered ? 0x38202A3E : 0x22101520);
+                    : (hovered ? FireTheme.textPrimary() : FireTheme.withAlpha(FireTheme.accent(), 0xCC));
+            context.fill(bx, by, bx + boxW, by + boxH,
+                    FireTheme.withAlpha(hovered ? FireTheme.bgCardHover() : FireTheme.bgCard(), hovered ? 0x58 : 0x34));
             context.drawBorder(bx - 1, by - 1, boxW + 2, boxH + 2, borderCol);
 
             String title = lang.tr(hud.getNameKey());
@@ -133,7 +134,7 @@ public final class FireHudEditorScreen extends Screen {
             context.drawTextWithShadow(this.textRenderer, title, bx, labelY,
                     hovered ? FireTheme.textPrimary() : FireTheme.textSecondary());
 
-            // Corner quick controls (Cyan gear bottom-left, Red minus bottom-right)
+            // Corner quick controls (Accent gear bottom-left, Error minus bottom-right)
             int iconBtnSize = 11;
             int gearX = bx + 2;
             int gearY = by + boxH - iconBtnSize - 2;
@@ -142,13 +143,13 @@ public final class FireHudEditorScreen extends Screen {
 
             boolean gearHover = inside(mouseX, mouseY, gearX, gearY, iconBtnSize, iconBtnSize);
             FireTheme.drawPanel(context, gearX, gearY, iconBtnSize, iconBtnSize,
-                    gearHover ? 0xFF143540 : 0xDD0E131B, FireTheme.HUD_GEAR_CYAN);
-            context.fill(gearX + 4, gearY + 4, gearX + 7, gearY + 7, FireTheme.HUD_GEAR_CYAN);
+                    gearHover ? FireTheme.accentSoftBg() : FireTheme.bgControl(), FireTheme.accentBright());
+            context.fill(gearX + 4, gearY + 4, gearX + 7, gearY + 7, FireTheme.accentBright());
 
             boolean minusHover = inside(mouseX, mouseY, minusX, minusY, iconBtnSize, iconBtnSize);
             FireTheme.drawPanel(context, minusX, minusY, iconBtnSize, iconBtnSize,
-                    minusHover ? 0xFF47151C : 0xDD0E131B, FireTheme.HUD_REMOVE_RED);
-            FireTheme.drawMinusIcon(context, minusX + iconBtnSize / 2, minusY + iconBtnSize / 2, FireTheme.HUD_REMOVE_RED);
+                    minusHover ? FireTheme.withAlpha(FireTheme.statusError(), 0x66) : FireTheme.bgControl(), FireTheme.statusError());
+            FireTheme.drawMinusIcon(context, minusX + iconBtnSize / 2, minusY + iconBtnSize / 2, FireTheme.statusError());
         }
 
         // 2. Centered Feather-style Hub
@@ -169,7 +170,7 @@ public final class FireHudEditorScreen extends Screen {
                 this.textRenderer.trimToWidth(lang.tr("fireclient.ui.hud_hub_title"), mainBtnW - 10),
                 cx,
                 mainBtnY + (mainBtnH - this.textRenderer.fontHeight) / 2 + 1,
-                0xFFFFFFFF
+                FireTheme.textOnAccent()
         );
         actionBoxes.add(new ActionBox(mainBtnX, mainBtnY, mainBtnW, mainBtnH, () ->
                 mc.setScreen(new FireClientScreen(parent, FireClientScreen.NavTab.MODS, null))
@@ -191,7 +192,7 @@ public final class FireHudEditorScreen extends Screen {
             int iconCx = bx + sq / 2;
             int iconCy = ry + sq / 2;
             int txtY = ry + (sq - this.textRenderer.fontHeight) / 2 + 1;
-            int iconCol = (hov && isClose) ? 0xFFFFFFFF : FireTheme.textPrimary();
+            int iconCol = (hov && isClose) ? FireTheme.statusError() : FireTheme.textPrimary();
             switch (i) {
                 case 0 -> {
                     FireTheme.drawGridIcon(context, iconCx, iconCy, iconCol);
@@ -231,7 +232,7 @@ public final class FireHudEditorScreen extends Screen {
         String hintKey = hasAnyAllowedHud ? "fireclient.ui.hud_drag_hint" : "fireclient.license.no_hud_modules";
         String hint = this.textRenderer.trimToWidth(lang.tr(hintKey), Math.max(100, this.width - 20));
         context.drawCenteredTextWithShadow(this.textRenderer, hint, cx, this.height - 15,
-                hasAnyAllowedHud ? FireTheme.textSecondary() : FireTheme.FLAME_GOLD);
+                hasAnyAllowedHud ? FireTheme.textSecondary() : FireTheme.statusWarning());
 
         super.render(context, mouseX, mouseY, delta);
         } finally {

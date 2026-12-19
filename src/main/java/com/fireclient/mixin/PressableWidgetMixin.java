@@ -66,8 +66,8 @@ public abstract class PressableWidgetMixin extends ClickableWidget {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc != null && mc.textRenderer != null) {
             int baseRgb = this.active
-                    ? FireTheme.lerpColor(0xFFFFF1E4, 0xFFFFFFFF, this.fireclient$hoverProgress) & 0x00FFFFFF
-                    : 0x008A685A;
+                    ? FireTheme.lerpColor(FireTheme.textPrimary(), 0xFFFFFFFF, this.fireclient$hoverProgress) & 0x00FFFFFF
+                    : FireTheme.textMuted() & 0x00FFFFFF;
             int alphaByte = MathHelper.clamp(MathHelper.ceil(this.alpha * 255.0f), 4, 255);
             this.drawMessage(context, mc.textRenderer, (alphaByte << 24) | baseRgb);
         }

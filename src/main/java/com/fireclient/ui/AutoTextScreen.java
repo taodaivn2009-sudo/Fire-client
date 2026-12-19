@@ -105,12 +105,7 @@ public final class AutoTextScreen extends Screen {
                     return;
                 }
             }
-            if (FireTheme.isDark()) {
-                context.fillGradient(0, 0, this.width, this.height, 0xFF0C0204, 0xFF210706);
-                context.fillGradient(0, this.height / 2, this.width, this.height, 0x00FF4D08, 0x36FF4D08);
-            } else {
-                context.fillGradient(0, 0, this.width, this.height, 0xFFF5ECE4, 0xFFEBDDD2);
-            }
+            FireTheme.drawMenuBackdrop(context, this.width, this.height);
             return;
         }
         context.fill(0, 0, this.width, this.height, FireTheme.bgBackdrop());
@@ -138,12 +133,12 @@ public final class AutoTextScreen extends Screen {
                     modalW,
                     modalH,
                     FireTheme.bgPanel(),
-                    FireTheme.darken(FireTheme.bgPanel(), 0.78f),
+                    FireTheme.darken(FireTheme.bgPanel(), 0.84f),
                     FireTheme.borderHover(),
-                    FireTheme.FLAME_GOLD,
+                    FireTheme.accentBright(),
                     6
             );
-            FireTheme.drawHorizontalGradient(context, modalX + 7, modalY, modalW - 14, 2, FireTheme.FLAME_CORE, FireTheme.FLAME_GOLD);
+            FireTheme.drawHorizontalGradient(context, modalX + 7, modalY, modalW - 14, 2, FireTheme.accent(), FireTheme.accentBright());
 
             int pad = 10;
             int headerY = modalY + 8;
@@ -165,7 +160,7 @@ public final class AutoTextScreen extends Screen {
                     this.textRenderer.trimToWidth(title, titleMaxW),
                     titleX,
                     headerY + 5,
-                    FireTheme.FLAME_GOLD
+                    FireTheme.accentBright()
             );
 
             int bodyTop = headerY + 24;
@@ -279,7 +274,7 @@ public final class AutoTextScreen extends Screen {
                         listAreaW - 4,
                         rowH,
                         FireTheme.bgCard(),
-                        selected ? FireTheme.FLAME_GOLD : FireTheme.border()
+                        selected ? FireTheme.accentBright() : FireTheme.border()
                 );
 
                 int btnH = 16;
@@ -317,7 +312,7 @@ public final class AutoTextScreen extends Screen {
                         keyBadge,
                         textX,
                         curY + 6,
-                        entry.isEnabled() ? FireTheme.FLAME_GOLD : FireTheme.textMuted()
+                        entry.isEnabled() ? FireTheme.accentBright() : FireTheme.textMuted()
                 );
                 context.drawTextWithShadow(
                         this.textRenderer,
@@ -350,7 +345,7 @@ public final class AutoTextScreen extends Screen {
         int curY = y + 7;
 
         String formTitle = lang.tr(editingId != null ? "fireclient.autotext.form_edit" : "fireclient.autotext.form_add");
-        context.drawTextWithShadow(this.textRenderer, this.textRenderer.trimToWidth(formTitle, iw), ix, curY, FireTheme.FLAME_GOLD);
+        context.drawTextWithShadow(this.textRenderer, this.textRenderer.trimToWidth(formTitle, iw), ix, curY, FireTheme.accentBright());
         curY += 16;
 
         // Keybind capture button
@@ -402,7 +397,7 @@ public final class AutoTextScreen extends Screen {
         curY += 26;
 
         if (feedbackKey != null && System.currentTimeMillis() < feedbackUntilMs) {
-            int col = feedbackIsError ? 0xFFFF6666 : 0xFF55FF88;
+            int col = feedbackIsError ? FireTheme.statusError() : FireTheme.statusSuccess();
             context.drawTextWithShadow(
                     this.textRenderer,
                     this.textRenderer.trimToWidth(lang.tr(feedbackKey), iw),
@@ -459,8 +454,8 @@ public final class AutoTextScreen extends Screen {
             Runnable onFocus
     ) {
         boolean hovered = isInside(mouseX, mouseY, x, y, w, h);
-        int bg = FireTheme.isDark() ? 0xE6110606 : 0xF2F7EDE6;
-        int border = focused ? FireTheme.FLAME_GOLD : (hovered ? FireTheme.accentBright() : FireTheme.border());
+        int bg = FireTheme.bgInput();
+        int border = focused ? FireTheme.accentBright() : (hovered ? FireTheme.borderHover() : FireTheme.border());
         context.fill(x, y, x + w, y + h, bg);
         context.drawBorder(x, y, w, h, border);
 
@@ -480,7 +475,7 @@ public final class AutoTextScreen extends Screen {
                     this.textRenderer.trimToWidth(display, Math.max(12, w - 8), true),
                     x + 5,
                     y + 6,
-                    focused ? 0xFFFFFFFF : FireTheme.textPrimary()
+                    FireTheme.textPrimary()
             );
         }
         addZone(x, y, w, h, false, onFocus);
@@ -505,7 +500,7 @@ public final class AutoTextScreen extends Screen {
                 this.textRenderer.trimToWidth(label, Math.max(10, w - 6)),
                 x + w / 2,
                 y + (h - this.textRenderer.fontHeight) / 2 + 1,
-                highlighted ? 0xFFFFFFFF : FireTheme.textPrimary()
+                highlighted ? FireTheme.textOnAccent() : FireTheme.textPrimary()
         );
     }
 

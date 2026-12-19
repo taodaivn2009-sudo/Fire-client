@@ -91,6 +91,6 @@ public final class CpsCounterModule extends HudModule {
         }
         String label = formatCps(editing);
         int textY = (h - client.textRenderer.fontHeight) / 2 + 1;
-        context.drawCenteredTextWithShadow(client.textRenderer, label, w / 2, textY, textColor.getArgb());
+        context.drawCenteredTextWithShadow(client.textRenderer, label, w / 2, textY, resolveHudTextColor(textColor));
     }
 }

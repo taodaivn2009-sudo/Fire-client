@@ -17,7 +17,7 @@ import com.fireclient.setting.ModeSetting;
 import com.fireclient.setting.NumberSetting;
 import com.fireclient.setting.Setting;
 import com.fireclient.setting.StringSetting;
-import com.fireclient.theme.ThemeManager;
+import com.fireclient.ui.theme.ThemeManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -95,14 +95,20 @@ public final class FireClientScreen extends Screen {
     private boolean draggingScrollbar = false;
     private double scrollbarGrabOffsetY = 0.0;
 
-    // Slider dragging state
+    // Slider dragging & Theme Hex input state
     private @Nullable NumberSetting draggingNumberSetting = null;
     private @Nullable ColorSetting draggingColorSetting = null;
     private boolean draggingThemeOpacity = false;
+    private boolean draggingThemeChromaSpeed = false;
+    private int draggingThemeRgbTarget = 0; // 0 = none, 1 = custom accent, 2 = custom bg
+    private int draggingThemeRgbChannel = -1; // 0 = R, 1 = G, 2 = B
     private boolean draggingBgDim = false;
     private int draggingColorChannel = -1;
     private int draggingSliderX = 0;
     private int draggingSliderW = 1;
+    private int focusedThemeHexTarget = 0; // 0 = none, 1 = custom accent hex, 2 = custom bg hex
+    private String themeAccentHexInput = "";
+    private String themeBgHexInput = "";
 
     private final List<ClickZone> clickZones = new ArrayList<>();
 
@@ -209,12 +215,7 @@ public final class FireClientScreen extends Screen {
                     return;
                 }
             }
-            if (FireTheme.isDark()) {
-                context.fillGradient(0, 0, this.width, this.height, 0xFF0C0204, 0xFF210706);
-                context.fillGradient(0, this.height / 2, this.width, this.height, 0x00FF4D08, 0x36FF4D08);
-            } else {
-                context.fillGradient(0, 0, this.width, this.height, 0xFFF5ECE4, 0xFFEBDDD2);
-            }
+            FireTheme.drawMenuBackdrop(context, this.width, this.height);
         } else {
             context.fill(0, 0, this.width, this.height, FireTheme.bgBackdrop());
         }
@@ -307,7 +308,7 @@ public final class FireClientScreen extends Screen {
             boolean hoverTrack = isInside(mouseX, mouseY, scrollbarHitX, scrollbarTrackY, scrollbarHitW, scrollbarTrackH);
 
             context.fill(barX, scrollbarTrackY, barX + barW, scrollbarTrackY + scrollbarTrackH,
-                    hoverTrack || draggingScrollbar ? 0x99381510 : 0x66220B09);
+                    FireTheme.withAlpha(hoverTrack || draggingScrollbar ? FireTheme.border() : FireTheme.borderSubtle(), 0x99));
             int thumbCol = draggingScrollbar
                     ? FireTheme.accentBright()
                     : (hoverThumb ? FireTheme.accentBright() : FireTheme.accent());
@@ -362,18 +363,18 @@ public final class FireClientScreen extends Screen {
         int pad = 14;
         int innerW = Math.max(120, cardW - pad * 2);
 
-        FireTheme.drawPanel(context, cardX, cardY, cardW, cardH, FireTheme.bgPanel(),
-                checking ? 0xFF8C5B12 : FireTheme.CRIMSON);
+        int lockStatusColor = checking ? FireTheme.statusWarning() : FireTheme.statusError();
+        FireTheme.drawPanel(context, cardX, cardY, cardW, cardH, FireTheme.bgPanel(), lockStatusColor);
         FireTheme.drawHorizontalGradient(context, cardX + 1, cardY + 1, cardW - 2, 3,
-                checking ? 0xFFF59E0B : FireTheme.CRIMSON_BRIGHT,
-                checking ? 0xFFD97706 : FireTheme.CRIMSON_DARK);
+                lockStatusColor,
+                FireTheme.darken(lockStatusColor, 0.72f));
 
         int curY = cardY + 14;
         FireTheme.drawEmblem(context, cardX + pad + 9, curY + 7, 9);
         context.drawTextWithShadow(this.textRenderer,
                 this.textRenderer.trimToWidth(lang.tr("fireclient.license.locked_heading"), innerW - 26),
                 cardX + pad + 24, curY + 3,
-                checking ? 0xFFF59E0B : FireTheme.CRIMSON_BRIGHT);
+                lockStatusColor);
         curY += 24;
 
         String reasonLine = lang.tr(LicenseManager.getReasonTranslationKey());
@@ -508,6 +509,8 @@ public final class FireClientScreen extends Screen {
         this.activeSettingsModule = null;
         this.searchFocused = false;
         this.profileInputFocused = false;
+        this.focusedThemeHexTarget = 0;
+        clearDragState();
         this.scrollOffset = 0.0;
     }
 
@@ -526,10 +529,11 @@ public final class FireClientScreen extends Screen {
                 tabRowY,
                 closeSize,
                 closeSize,
-                closeHover ? FireTheme.accent() : 0xE6221116,
-                FireTheme.accentBright()
+                closeHover ? FireTheme.statusError() : FireTheme.bgControl(),
+                closeHover ? FireTheme.statusError() : FireTheme.border()
         );
-        context.drawCenteredTextWithShadow(this.textRenderer, lang.tr("fireclient.ui.close"), closeX + closeSize / 2, textY, 0xFFFFFFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, lang.tr("fireclient.ui.close"), closeX + closeSize / 2, textY,
+                closeHover ? 0xFFFFFFFF : FireTheme.textPrimary());
         addZone(closeX, tabRowY, closeSize, closeSize, false, this::close);
 
         int maxRight = closeX - gap;
@@ -539,9 +543,10 @@ public final class FireClientScreen extends Screen {
         final int mx = curX;
         int modsW = Math.min(maxRight - mx, Math.max(compact ? 62 : 78, this.textRenderer.getWidth(modsLabel) + 24));
         drawNavTabButton(context, mouseX, mouseY, mx, tabRowY, modsW, tabRowH, activeTab == NavTab.MODS, () -> {
-            FireTheme.drawGridIcon(context, mx + 10, tabRowY + tabRowH / 2, activeTab == NavTab.MODS ? 0xFFFFFFFF : FireTheme.textPrimary());
+            int tabFg = activeTab == NavTab.MODS ? FireTheme.textOnAccent() : FireTheme.textPrimary();
+            FireTheme.drawGridIcon(context, mx + 10, tabRowY + tabRowH / 2, tabFg);
             context.drawTextWithShadow(this.textRenderer, this.textRenderer.trimToWidth(modsLabel, Math.max(20, modsW - 22)),
-                    mx + 19, textY, activeTab == NavTab.MODS ? 0xFFFFFFFF : FireTheme.textPrimary());
+                    mx + 19, textY, tabFg);
         });
         addZone(mx, tabRowY, modsW, tabRowH, false, () -> switchTab(NavTab.MODS));
         curX += modsW + gap;
@@ -552,7 +557,8 @@ public final class FireClientScreen extends Screen {
         if (curX + sqTabW <= maxRight) {
             final int tx = curX;
             drawNavTabButton(context, mouseX, mouseY, tx, tabRowY, sqTabW, tabRowH, activeTab == NavTab.THEME, () ->
-                    FireTheme.drawPaletteIcon(context, tx + sqTabW / 2, tabRowY + tabRowH / 2, activeTab == NavTab.THEME ? 0xFFFFFFFF : FireTheme.textPrimary())
+                    FireTheme.drawPaletteIcon(context, tx + sqTabW / 2, tabRowY + tabRowH / 2,
+                            activeTab == NavTab.THEME ? FireTheme.textOnAccent() : FireTheme.textPrimary())
             );
             addZone(tx, tabRowY, sqTabW, tabRowH, false, () -> switchTab(NavTab.THEME));
             curX += sqTabW + gap;
@@ -562,7 +568,8 @@ public final class FireClientScreen extends Screen {
         if (curX + sqTabW <= maxRight) {
             final int px = curX;
             drawNavTabButton(context, mouseX, mouseY, px, tabRowY, sqTabW, tabRowH, activeTab == NavTab.PROFILES, () ->
-                    FireTheme.drawProfilesIcon(context, px + sqTabW / 2, tabRowY + tabRowH / 2, activeTab == NavTab.PROFILES ? 0xFFFFFFFF : FireTheme.textPrimary())
+                    FireTheme.drawProfilesIcon(context, px + sqTabW / 2, tabRowY + tabRowH / 2,
+                            activeTab == NavTab.PROFILES ? FireTheme.textOnAccent() : FireTheme.textPrimary())
             );
             addZone(px, tabRowY, sqTabW, tabRowH, false, () -> switchTab(NavTab.PROFILES));
             curX += sqTabW + gap;
@@ -572,7 +579,8 @@ public final class FireClientScreen extends Screen {
         if (curX + sqTabW <= maxRight) {
             final int sx = curX;
             drawNavTabButton(context, mouseX, mouseY, sx, tabRowY, sqTabW, tabRowH, activeTab == NavTab.SETTINGS, () ->
-                    FireTheme.drawGearIcon(context, sx + sqTabW / 2, tabRowY + tabRowH / 2, activeTab == NavTab.SETTINGS ? 0xFFFFFFFF : FireTheme.textPrimary())
+                    FireTheme.drawGearIcon(context, sx + sqTabW / 2, tabRowY + tabRowH / 2,
+                            activeTab == NavTab.SETTINGS ? FireTheme.textOnAccent() : FireTheme.textPrimary())
             );
             addZone(sx, tabRowY, sqTabW, tabRowH, false, () -> switchTab(NavTab.SETTINGS));
             curX += sqTabW + gap;
@@ -698,7 +706,7 @@ public final class FireClientScreen extends Screen {
             }
             String label = this.textRenderer.trimToWidth(lang.tr(cat.getTranslationKey()), Math.max(16, pillW - 5));
             context.drawCenteredTextWithShadow(this.textRenderer, label, cx + pillW / 2, row1Y + 5,
-                    active ? 0xFFFFFFFF : FireTheme.textSecondary());
+                    active ? FireTheme.textOnAccent() : FireTheme.textSecondary());
             addZone(cx, row1Y, pillW, pillH, false, () -> {
                 selectedCategory = cat;
                 scrollOffset = 0.0;
@@ -778,7 +786,7 @@ public final class FireClientScreen extends Screen {
             if (totalAllowed == 0) {
                 String heading = this.textRenderer.trimToWidth(lang.tr("fireclient.license.no_modules_granted"), Math.max(100, bodyW - 24));
                 String hint = this.textRenderer.trimToWidth(lang.tr("fireclient.license.no_modules_hint"), Math.max(100, bodyW - 24));
-                context.drawCenteredTextWithShadow(this.textRenderer, heading, bodyX + bodyW / 2, bodyY + 34, FireTheme.FLAME_GOLD);
+                context.drawCenteredTextWithShadow(this.textRenderer, heading, bodyX + bodyW / 2, bodyY + 34, FireTheme.statusWarning());
                 context.drawCenteredTextWithShadow(this.textRenderer, hint, bodyX + bodyW / 2, bodyY + 50, FireTheme.textSecondary());
                 contentTotalHeight = 90;
             } else {
@@ -974,7 +982,8 @@ public final class FireClientScreen extends Screen {
             FireClient fc,
             LanguageManager lang
     ) {
-        ThemeManager tm = fc.getThemeManager();
+        ThemeManager tm = ThemeManager.get();
+        boolean inViewport = isInside(mouseX, mouseY, scrollAreaX, scrollAreaY, scrollAreaW, scrollAreaH);
         int innerX = bodyX + contentPad;
         int innerW = Math.max(120, bodyW - contentPad * 2 - 11);
         int curY = bodyY + contentPad - (int) Math.round(scrollOffset);
@@ -986,41 +995,150 @@ public final class FireClientScreen extends Screen {
                 innerX, curY, FireTheme.textSecondary());
         curY += 16;
 
-        // 1. Dark / Light Mode toggle
-        curY = renderSettingRowAction(context, mouseX, mouseY, innerX, curY, innerW,
-                lang.tr("fireclient.theme.mode"),
-                lang.tr(tm.getMode().getTranslationKey()),
-                !tm.isDarkMode(),
-                tm::toggleMode);
+        // 1. Visual Theme Preset Cards Grid (7 built-in presets + 1 Custom mode)
+        context.drawTextWithShadow(this.textRenderer, lang.tr("fireclient.theme.presets_heading"), innerX, curY, FireTheme.accentBright());
+        curY += 13;
+
+        ThemeManager.ThemePreset[] presets = ThemeManager.ThemePreset.values();
+        int cols = innerW >= 420 ? 4 : (innerW >= 220 ? 2 : 1);
+        int cardGap = 6;
+        int cardW = Math.max(76, (innerW - cardGap * (cols - 1)) / cols);
+        int cardH = 44;
+
+        for (int i = 0; i < presets.length; i++) {
+            ThemeManager.ThemePreset preset = presets[i];
+            int col = i % cols;
+            int row = i / cols;
+            int px = innerX + col * (cardW + cardGap);
+            int py = curY + row * (cardH + cardGap);
+            boolean selected = tm.getPreset() == preset;
+            boolean hovered = inViewport && isInside(mouseX, mouseY, px, py, cardW, cardH);
+
+            int pWin = preset == ThemeManager.ThemePreset.CUSTOM
+                    ? (0xFF000000 | tm.getCustomBgRgb())
+                    : (0xFF000000 | preset.getWindowBgRgb());
+            int pCard = preset == ThemeManager.ThemePreset.CUSTOM
+                    ? (0xFF000000 | ThemeManager.adjustBrightness(tm.getCustomBgRgb(),
+                    ThemeManager.perceivedLuminance(tm.getCustomBgRgb()) >= 155.0 ? -0.055f : 0.065f))
+                    : (0xFF000000 | preset.getCardBgRgb());
+            int pBorder = preset == ThemeManager.ThemePreset.CUSTOM
+                    ? FireTheme.border()
+                    : (0xFF000000 | preset.getBorderRgb());
+            int pAccent = preset == ThemeManager.ThemePreset.CUSTOM
+                    ? (tm.isChromaAccent() ? tm.accent() : (0xFF000000 | tm.getCustomAccentRgb()))
+                    : (0xFF000000 | preset.getAccentRgb());
+
+            int outerBg = selected ? FireTheme.accentSoftBg() : (hovered ? FireTheme.bgCardHover() : FireTheme.bgCard());
+            int outerBorder = selected ? FireTheme.accent() : (hovered ? FireTheme.borderHover() : FireTheme.border());
+            FireTheme.drawPanel(context, px, py, cardW, cardH, outerBg, outerBorder);
+
+            // Live mini theme preview strip (windowBg + cardBg + border + accent dot/bar)
+            int stripX = px + 6;
+            int stripY = py + 6;
+            int stripW = Math.max(24, cardW - 12);
+            int stripH = 16;
+            context.fill(stripX, stripY, stripX + stripW, stripY + stripH, pWin);
+            int miniCardX = stripX + 3;
+            int miniCardY = stripY + 3;
+            int miniCardW = Math.max(10, stripW - 16);
+            int miniCardH = stripH - 6;
+            context.fill(miniCardX, miniCardY, miniCardX + miniCardW, miniCardY + miniCardH, pCard);
+            context.drawBorder(miniCardX, miniCardY, miniCardW, miniCardH, pBorder);
+
+            // Accent bar inside mini card + bright accent swatch dot on right
+            int barW = Math.max(6, miniCardW / 2);
+            context.fill(miniCardX + 2, miniCardY + 2, miniCardX + 2 + barW, miniCardY + 4, pAccent);
+            int dotSize = 8;
+            int dotX = stripX + stripW - dotSize - 3;
+            int dotY = stripY + (stripH - dotSize) / 2;
+            context.fill(dotX, dotY, dotX + dotSize, dotY + dotSize, pAccent);
+            context.drawBorder(dotX, dotY, dotSize, dotSize, ThemeManager.contrastTextFor(pAccent));
+            context.drawBorder(stripX, stripY, stripW, stripH, selected ? pAccent : pBorder);
+
+            // Preset title
+            String name = lang.tr(preset.getTranslationKey());
+            String trimmedName = this.textRenderer.trimToWidth(name, Math.max(24, cardW - 10));
+            context.drawCenteredTextWithShadow(
+                    this.textRenderer,
+                    trimmedName,
+                    px + cardW / 2,
+                    py + 28,
+                    selected ? FireTheme.accentBright() : FireTheme.textPrimary()
+            );
+
+            addZone(px, py, cardW, cardH, true, () -> {
+                tm.selectPreset(preset);
+                if (preset == ThemeManager.ThemePreset.CUSTOM) {
+                    themeAccentHexInput = ThemeManager.formatHexRgb(tm.getCustomAccentRgb());
+                    themeBgHexInput = ThemeManager.formatHexRgb(tm.getCustomBgRgb());
+                } else {
+                    focusedThemeHexTarget = 0;
+                }
+            });
+        }
+
+        int totalRows = (presets.length + cols - 1) / cols;
+        curY += totalRows * (cardH + cardGap) + 4;
+
+        // 2. Custom RGB & Hex Color Pickers (expanded whenever Custom preset is selected)
+        if (tm.getPreset() == ThemeManager.ThemePreset.CUSTOM) {
+            curY = renderThemeCustomColorCard(
+                    context, mouseX, mouseY, innerX, curY, innerW,
+                    lang.tr("fireclient.theme.custom_accent"),
+                    tm.getCustomAccentRgb(),
+                    1,
+                    inViewport,
+                    lang
+            );
+            curY += 7;
+
+            curY = renderThemeCustomColorCard(
+                    context, mouseX, mouseY, innerX, curY, innerW,
+                    lang.tr("fireclient.theme.custom_bg"),
+                    tm.getCustomBgRgb(),
+                    2,
+                    inViewport,
+                    lang
+            );
+            curY += 7;
+        }
+
+        // 3. RGB / Chroma Accent Toggle
+        curY = renderSettingRowToggle(context, mouseX, mouseY, innerX, curY, innerW,
+                lang.tr("fireclient.theme.chroma_accent"),
+                tm.isChromaAccent(),
+                () -> tm.setChromaAccent(!tm.isChromaAccent()),
+                lang);
         curY += 7;
 
-        // 2. Primary Accent Color Swatches
-        int swatchRowH = 48;
-        FireTheme.drawPanel(context, innerX, curY, innerW, swatchRowH, FireTheme.bgCard(), FireTheme.border());
-        context.drawTextWithShadow(this.textRenderer, lang.tr("fireclient.theme.accent_color"), innerX + 10, curY + 7, FireTheme.textPrimary());
+        // 3b. Chroma Speed Slider (when Chroma Accent is ON)
+        if (tm.isChromaAccent()) {
+            int speedRowH = 36;
+            FireTheme.drawPanel(context, innerX, curY, innerW, speedRowH, FireTheme.bgCard(), FireTheme.border());
+            String speedVal = String.format(Locale.ROOT, "%.2fx", tm.getChromaSpeed());
+            int speedValW = this.textRenderer.getWidth(speedVal);
+            context.drawTextWithShadow(this.textRenderer, lang.tr("fireclient.theme.chroma_speed"), innerX + 10, curY + 6, FireTheme.textPrimary());
+            context.drawTextWithShadow(this.textRenderer, speedVal, innerX + innerW - speedValW - 10, curY + 6, FireTheme.accentBright());
 
-        int swSize = 18;
-        int swGap = 6;
-        int swX = innerX + 10;
-        int swY = curY + 23;
-        int activeAccent = tm.getAccentArgb();
-        for (int preset : ThemeManager.ACCENT_PRESETS) {
-            if (swX + swSize > innerX + innerW - 8) {
-                break;
-            }
-            boolean selected = preset == activeAccent;
-            context.fill(swX, swY, swX + swSize, swY + swSize, preset);
-            context.drawBorder(swX, swY, swSize, swSize, selected ? FireTheme.textPrimary() : FireTheme.border());
-            if (selected) {
-                context.drawBorder(swX - 1, swY - 1, swSize + 2, swSize + 2, FireTheme.textPrimary());
-            }
-            final int chosen = preset;
-            addZone(swX, swY, swSize, swSize, true, () -> tm.setAccentRgb(chosen));
-            swX += swSize + swGap;
+            int speedSliderX = innerX + 10;
+            int speedSliderY = curY + 22;
+            int speedSliderW = Math.max(40, innerW - 20);
+            double speedNorm = (tm.getChromaSpeed() - ThemeManager.MIN_CHROMA_SPEED)
+                    / (ThemeManager.MAX_CHROMA_SPEED - ThemeManager.MIN_CHROMA_SPEED);
+            drawSliderTrack(context, speedSliderX, speedSliderY, speedSliderW, 6, speedNorm, FireTheme.accent());
+            addClickZone(speedSliderX - 4, speedSliderY - 5, speedSliderW + 8, 16, true, (clickX, clickY) -> {
+                clearDragState();
+                draggingThemeChromaSpeed = true;
+                draggingSliderX = speedSliderX;
+                draggingSliderW = speedSliderW;
+                double n = Math.max(0.0, Math.min(1.0, (clickX - speedSliderX) / (double) speedSliderW));
+                tm.setChromaSpeedSilent((float) (ThemeManager.MIN_CHROMA_SPEED
+                        + n * (ThemeManager.MAX_CHROMA_SPEED - ThemeManager.MIN_CHROMA_SPEED)));
+            });
+            curY += speedRowH + 7;
         }
-        curY += swatchRowH + 7;
 
-        // 3. Panel Transparency / Opacity Slider
+        // 4. Panel Transparency / Opacity Slider (55% - 100%)
         int opRowH = 36;
         FireTheme.drawPanel(context, innerX, curY, innerW, opRowH, FireTheme.bgCard(), FireTheme.border());
         String opVal = Math.round(tm.getPanelOpacity() * 100.0f) + "%";
@@ -1031,21 +1149,29 @@ public final class FireClientScreen extends Screen {
         int sliderX = innerX + 10;
         int sliderY = curY + 22;
         int sliderW = Math.max(40, innerW - 20);
-        double opNorm = (tm.getPanelOpacity() - 0.40) / 0.60;
-        drawSliderTrack(context, sliderX, sliderY, sliderW, 6, opNorm, FireTheme.accentBright());
+        double opNorm = (tm.getPanelOpacity() - ThemeManager.MIN_PANEL_OPACITY)
+                / (ThemeManager.MAX_PANEL_OPACITY - ThemeManager.MIN_PANEL_OPACITY);
+        drawSliderTrack(context, sliderX, sliderY, sliderW, 6, opNorm, FireTheme.accent());
         addClickZone(sliderX - 4, sliderY - 5, sliderW + 8, 16, true, (clickX, clickY) -> {
+            clearDragState();
             draggingThemeOpacity = true;
-            draggingNumberSetting = null;
-            draggingColorSetting = null;
-            draggingScrollbar = false;
             draggingSliderX = sliderX;
             draggingSliderW = sliderW;
             double n = Math.max(0.0, Math.min(1.0, (clickX - sliderX) / (double) sliderW));
-            tm.setPanelOpacity((float) (0.40 + n * 0.60));
+            tm.setPanelOpacitySilent((float) (ThemeManager.MIN_PANEL_OPACITY
+                    + n * (ThemeManager.MAX_PANEL_OPACITY - ThemeManager.MIN_PANEL_OPACITY)));
         });
         curY += opRowH + 7;
 
-        // 4. Corner & Border Style
+        // 5. Sync HUD Accent Toggle (off by default)
+        curY = renderSettingRowToggle(context, mouseX, mouseY, innerX, curY, innerW,
+                lang.tr("fireclient.theme.sync_hud_accent"),
+                tm.isSyncHudAccent(),
+                () -> tm.setSyncHudAccent(!tm.isSyncHudAccent()),
+                lang);
+        curY += 7;
+
+        // 6. Corner & Border Style
         curY = renderSettingRowAction(context, mouseX, mouseY, innerX, curY, innerW,
                 lang.tr("fireclient.theme.corner_style"),
                 lang.tr(tm.getCornerStyle().getTranslationKey()),
@@ -1053,20 +1179,24 @@ public final class FireClientScreen extends Screen {
                 tm::cycleCornerStyle);
         curY += 7;
 
-        // 5. Reset Theme
+        // 7. Reset Theme
         curY = renderSettingRowAction(context, mouseX, mouseY, innerX, curY, innerW,
                 lang.tr("fireclient.theme.reset"),
                 lang.tr("fireclient.ui.reset_defaults"),
                 false,
-                tm::resetDefaults);
+                () -> {
+                    tm.resetDefaults();
+                    focusedThemeHexTarget = 0;
+                    themeAccentHexInput = ThemeManager.formatHexRgb(tm.getCustomAccentRgb());
+                    themeBgHexInput = ThemeManager.formatHexRgb(tm.getCustomBgRgb());
+                });
         curY += 14;
 
-        // 6. Custom Title & Menu Background Manager Section
+        // 8. Custom Title & Menu Background Manager Section
         BackgroundManager bm = fc.getBackgroundManager();
         if (bm != null) {
-            boolean inViewport = isInside(mouseX, mouseY, scrollAreaX, scrollAreaY, scrollAreaW, scrollAreaH);
             context.fill(innerX, curY - 5, innerX + innerW, curY - 4, FireTheme.borderSubtle());
-            context.drawTextWithShadow(this.textRenderer, lang.tr("fireclient.background.heading"), innerX, curY, FireTheme.FLAME_GOLD);
+            context.drawTextWithShadow(this.textRenderer, lang.tr("fireclient.background.heading"), innerX, curY, FireTheme.accentBright());
             curY += 12;
             context.drawTextWithShadow(this.textRenderer,
                     this.textRenderer.trimToWidth(lang.tr("fireclient.background.folder_hint", bm.getDisplayFolderPath()), innerW),
@@ -1090,19 +1220,16 @@ public final class FireClientScreen extends Screen {
             String dimVal = bm.getDimPercent() + "%";
             int dimValW = this.textRenderer.getWidth(dimVal);
             context.drawTextWithShadow(this.textRenderer, lang.tr("fireclient.background.dim_overlay"), innerX + 10, curY + 6, FireTheme.textPrimary());
-            context.drawTextWithShadow(this.textRenderer, dimVal, innerX + innerW - dimValW - 10, curY + 6, FireTheme.FLAME_GOLD);
+            context.drawTextWithShadow(this.textRenderer, dimVal, innerX + innerW - dimValW - 10, curY + 6, FireTheme.accentBright());
 
             int dimSliderX = innerX + 10;
             int dimSliderY = curY + 22;
             int dimSliderW = Math.max(40, innerW - 20);
             double dimNorm = bm.getDimOpacity() / 0.80;
-            drawSliderTrack(context, dimSliderX, dimSliderY, dimSliderW, 6, dimNorm, FireTheme.FLAME_BRIGHT);
+            drawSliderTrack(context, dimSliderX, dimSliderY, dimSliderW, 6, dimNorm, FireTheme.accent());
             addClickZone(dimSliderX - 4, dimSliderY - 5, dimSliderW + 8, 16, true, (clickX, clickY) -> {
+                clearDragState();
                 draggingBgDim = true;
-                draggingThemeOpacity = false;
-                draggingNumberSetting = null;
-                draggingColorSetting = null;
-                draggingScrollbar = false;
                 draggingSliderX = dimSliderX;
                 draggingSliderW = dimSliderW;
                 double n = Math.max(0.0, Math.min(1.0, (clickX - dimSliderX) / (double) dimSliderW));
@@ -1130,7 +1257,7 @@ public final class FireClientScreen extends Screen {
                 int rowH = 26;
                 FireTheme.drawPanel(context, innerX, curY, innerW, rowH,
                         selected ? FireTheme.accentSoftBg() : FireTheme.bgCard(),
-                        selected ? FireTheme.FLAME_GOLD : FireTheme.border());
+                        selected ? FireTheme.accentBright() : FireTheme.border());
 
                 String label = isDef ? lang.tr("fireclient.background.default") : choice;
                 int btnW = 68;
@@ -1140,12 +1267,12 @@ public final class FireClientScreen extends Screen {
                 context.drawTextWithShadow(this.textRenderer,
                         this.textRenderer.trimToWidth(label, maxLabelW),
                         innerX + 10, curY + 9,
-                        selected ? 0xFFFFFFFF : FireTheme.textPrimary());
+                        FireTheme.textPrimary());
 
                 String btnLabel = lang.tr(selected ? "fireclient.profile.active" : "fireclient.background.select");
                 if (selected) {
                     FireTheme.drawInfernalButton(context, btnX, btnY, btnW, 18, 0.5f, true, false, false);
-                    context.drawCenteredTextWithShadow(this.textRenderer, btnLabel, btnX + btnW / 2, btnY + 5, 0xFFFFFFFF);
+                    context.drawCenteredTextWithShadow(this.textRenderer, btnLabel, btnX + btnW / 2, btnY + 5, FireTheme.textOnAccent());
                 } else {
                     drawActionPill(context, mouseX, mouseY, btnX, btnY, btnW, 18, btnLabel, false, inViewport);
                     final String targetChoice = choice;
@@ -1164,6 +1291,122 @@ public final class FireClientScreen extends Screen {
 
         curY += contentPad + 6;
         contentTotalHeight = Math.max(0, curY - (bodyY - (int) Math.round(scrollOffset)));
+    }
+
+    private int renderThemeCustomColorCard(
+            DrawContext context,
+            int mouseX,
+            int mouseY,
+            int x,
+            int y,
+            int w,
+            String title,
+            int rgb,
+            int targetId,
+            boolean inViewport,
+            LanguageManager lang
+    ) {
+        int cardH = 82;
+        FireTheme.drawPanel(context, x, y, w, cardH, FireTheme.bgCard(), FireTheme.border());
+
+        // Color swatch + editable #RRGGBB Hex input on top-right
+        int hexBoxW = 68;
+        int hexBoxH = 16;
+        int swatchW = 18;
+        int swatchX = x + w - swatchW - 10;
+        int swatchY = y + 6;
+        context.fill(swatchX, swatchY, swatchX + swatchW, swatchY + hexBoxH, 0xFF000000 | (rgb & 0xFFFFFF));
+        context.drawBorder(swatchX, swatchY, swatchW, hexBoxH, FireTheme.border());
+
+        int hexX = swatchX - hexBoxW - 6;
+        int hexY = swatchY;
+        boolean focused = focusedThemeHexTarget == targetId;
+        boolean hexHover = inViewport && isInside(mouseX, mouseY, hexX, hexY, hexBoxW, hexBoxH);
+        String rawHex = focused
+                ? (targetId == 1 ? themeAccentHexInput : themeBgHexInput)
+                : ThemeManager.formatHexRgb(rgb);
+        boolean validHex = !focused || ThemeManager.parseHexRgb(rawHex) >= 0;
+        int hexBorder = focused
+                ? (validHex ? FireTheme.accentBright() : FireTheme.statusError())
+                : (hexHover ? FireTheme.borderHover() : FireTheme.border());
+        FireTheme.drawPanel(context, hexX, hexY, hexBoxW, hexBoxH, FireTheme.bgInput(), hexBorder);
+        boolean blink = focused && ((System.currentTimeMillis() / 480L) % 2L == 0L);
+        String shownHex = rawHex + (blink ? "_" : "");
+        context.drawTextWithShadow(
+                this.textRenderer,
+                this.textRenderer.trimToWidth(shownHex, hexBoxW - 8, true),
+                hexX + 4,
+                hexY + 4,
+                FireTheme.textPrimary()
+        );
+        addZone(hexX, hexY, hexBoxW, hexBoxH, true, () -> {
+            focusedThemeHexTarget = targetId;
+            searchFocused = false;
+            profileInputFocused = false;
+            focusedStringSetting = null;
+            if (targetId == 1) {
+                themeAccentHexInput = ThemeManager.formatHexRgb(ThemeManager.get().getCustomAccentRgb());
+            } else {
+                themeBgHexInput = ThemeManager.formatHexRgb(ThemeManager.get().getCustomBgRgb());
+            }
+        });
+
+        int maxTitleW = Math.max(40, hexX - (x + 10) - 8);
+        context.drawTextWithShadow(
+                this.textRenderer,
+                this.textRenderer.trimToWidth(title, maxTitleW),
+                x + 10,
+                y + 10,
+                FireTheme.textPrimary()
+        );
+
+        int r = (rgb >> 16) & 0xFF;
+        int g = (rgb >> 8) & 0xFF;
+        int b = rgb & 0xFF;
+        String[] channelLabels = {
+                lang.tr("fireclient.ui.color_r"),
+                lang.tr("fireclient.ui.color_g"),
+                lang.tr("fireclient.ui.color_b")
+        };
+        int[] channelValues = {r, g, b};
+        int[] channelColors = {0xFFEF4444, 0xFF22C55E, 0xFF38BDF8};
+
+        int labelColW = 24;
+        int sliderX = x + 10 + labelColW;
+        int sliderW = Math.max(44, w - labelColW - 48);
+        for (int ch = 0; ch < 3; ch++) {
+            int sy = y + 29 + ch * 16;
+            context.drawTextWithShadow(this.textRenderer,
+                    this.textRenderer.trimToWidth(channelLabels[ch], labelColW - 2),
+                    x + 10, sy, FireTheme.textSecondary());
+            drawSliderTrack(context, sliderX, sy + 2, sliderW, 5, channelValues[ch] / 255.0, channelColors[ch]);
+            context.drawTextWithShadow(this.textRenderer, Integer.toString(channelValues[ch]),
+                    sliderX + sliderW + 6, sy, FireTheme.textPrimary());
+
+            final int channelIdx = ch;
+            addClickZone(sliderX - 4, sy - 3, sliderW + 8, 12, true, (clickX, clickY) -> {
+                clearDragState();
+                draggingThemeRgbTarget = targetId;
+                draggingThemeRgbChannel = channelIdx;
+                draggingSliderX = sliderX;
+                draggingSliderW = sliderW;
+                applyThemeRgbDrag(clickX);
+            });
+        }
+
+        return y + cardH;
+    }
+
+    private void clearDragState() {
+        draggingScrollbar = false;
+        draggingThemeOpacity = false;
+        draggingThemeChromaSpeed = false;
+        draggingThemeRgbTarget = 0;
+        draggingThemeRgbChannel = -1;
+        draggingBgDim = false;
+        draggingNumberSetting = null;
+        draggingColorSetting = null;
+        draggingColorChannel = -1;
     }
 
     private void renderProfilesView(
@@ -1270,8 +1513,8 @@ public final class FireClientScreen extends Screen {
             rightCursor -= useW;
             String useLabel = isCurrent ? lang.tr("fireclient.profile.active") : lang.tr("fireclient.profile.load");
             if (isCurrent) {
-                FireTheme.drawPanel(context, rightCursor, btnY, useW, 18, FireTheme.ENABLED_BG, FireTheme.ENABLED_BORDER);
-                context.drawCenteredTextWithShadow(this.textRenderer, useLabel, rightCursor + useW / 2, btnY + 5, 0xFFFFFFFF);
+                FireTheme.drawPanel(context, rightCursor, btnY, useW, 18, FireTheme.accent(), FireTheme.accentBright());
+                context.drawCenteredTextWithShadow(this.textRenderer, useLabel, rightCursor + useW / 2, btnY + 5, FireTheme.textOnAccent());
             } else {
                 drawActionPill(context, mouseX, mouseY, rightCursor, btnY, useW, 18, useLabel, false, inViewport);
                 addZone(rightCursor, btnY, useW, 18, true, () -> pm.switchProfile(fc, name));
@@ -1478,7 +1721,7 @@ public final class FireClientScreen extends Screen {
                     this.textRenderer.trimToWidth(editorLabel, Math.max(24, edW - 8)),
                     edX + edW / 2,
                     edY + 6,
-                    0xFFFFFFFF
+                    FireTheme.textOnAccent()
             );
             addZone(edX, edY, edW, 20, true, () -> {
                 if (this.client != null) {
@@ -1506,7 +1749,7 @@ public final class FireClientScreen extends Screen {
                     this.textRenderer.trimToWidth(lang.tr("fireclient.autologin.saved_summary", savedCount), innerW - 20),
                     innerX + 10,
                     curY + 9,
-                    FireTheme.FLAME_GOLD
+                    FireTheme.accentBright()
             );
             context.drawTextWithShadow(
                     this.textRenderer,
@@ -1535,7 +1778,7 @@ public final class FireClientScreen extends Screen {
                     this.textRenderer.trimToWidth(openLabel, Math.max(24, btnW - 8)),
                     btnX + btnW / 2,
                     btnY + 7,
-                    0xFFFFFFFF
+                    FireTheme.textOnAccent()
             );
             addZone(btnX, btnY, btnW, btnH, true, () -> {
                 if (this.client != null) {
@@ -1556,7 +1799,7 @@ public final class FireClientScreen extends Screen {
                     this.textRenderer.trimToWidth(lang.tr("fireclient.waypoints.saved_summary", wpCount), innerW - 20),
                     innerX + 10,
                     curY + 9,
-                    FireTheme.FLAME_GOLD
+                    FireTheme.accentBright()
             );
             context.drawTextWithShadow(
                     this.textRenderer,
@@ -1578,7 +1821,7 @@ public final class FireClientScreen extends Screen {
                     this.textRenderer.trimToWidth(openLabel, Math.max(24, btnW - 8)),
                     btnX + btnW / 2,
                     btnY + 7,
-                    0xFFFFFFFF
+                    FireTheme.textOnAccent()
             );
             addZone(btnX, btnY, btnW, btnH, true, () -> {
                 if (this.client != null) {
@@ -1601,7 +1844,7 @@ public final class FireClientScreen extends Screen {
                     ),
                     innerX + 10,
                     curY + 9,
-                    FireTheme.FLAME_GOLD
+                    FireTheme.accentBright()
             );
             context.drawTextWithShadow(
                     this.textRenderer,
@@ -1623,7 +1866,7 @@ public final class FireClientScreen extends Screen {
                     this.textRenderer.trimToWidth(openLabel, Math.max(24, btnW - 8)),
                     btnX + btnW / 2,
                     btnY + 7,
-                    0xFFFFFFFF
+                    FireTheme.textOnAccent()
             );
             addZone(btnX, btnY, btnW, btnH, true, () -> {
                 if (this.client != null) {
@@ -1787,10 +2030,10 @@ public final class FireClientScreen extends Screen {
 
         boolean focused = focusedStringSetting == setting;
         boolean hovered = inViewport && isInside(mouseX, mouseY, inputX, inputY, inputW, inputH);
-        int boxBg = FireTheme.isDark() ? 0xE6110606 : 0xF2F7EDE6;
+        int boxBg = FireTheme.bgInput();
         int boxBorder = focused
-                ? FireTheme.FLAME_GOLD
-                : (hovered ? FireTheme.accentBright() : FireTheme.border());
+                ? FireTheme.accentBright()
+                : (hovered ? FireTheme.borderHover() : FireTheme.border());
         context.fill(inputX, inputY, inputX + inputW, inputY + inputH, boxBg);
         context.drawBorder(inputX, inputY, inputW, inputH, boxBorder);
 
@@ -1813,7 +2056,7 @@ public final class FireClientScreen extends Screen {
                     trimmed,
                     inputX + 5,
                     inputY + 5,
-                    focused ? 0xFFFFFFFF : FireTheme.textPrimary()
+                    FireTheme.textPrimary()
             );
         }
 
@@ -1821,6 +2064,7 @@ public final class FireClientScreen extends Screen {
             focusedStringSetting = setting;
             searchFocused = false;
             profileInputFocused = false;
+            focusedThemeHexTarget = 0;
         });
 
         return y + rowH;
@@ -1899,7 +2143,7 @@ public final class FireClientScreen extends Screen {
 
     private void drawSliderTrack(DrawContext context, int x, int y, int w, int h, double normalized, int fillColor) {
         double clamped = Math.max(0.0, Math.min(1.0, normalized));
-        context.fill(x, y, x + w, y + h, FireTheme.isDark() ? 0xFF120606 : 0xFFE5D1C3);
+        context.fill(x, y, x + w, y + h, FireTheme.bgInput());
         context.drawBorder(x, y, w, h, FireTheme.border());
 
         int filledW = (int) Math.round(w * clamped);
@@ -1908,8 +2152,8 @@ public final class FireClientScreen extends Screen {
         }
 
         int knobX = x + filledW;
-        context.fill(knobX - 2, y - 2, knobX + 3, y + h + 2, FireTheme.FLAME_GOLD);
-        context.drawBorder(knobX - 2, y - 2, 5, h + 4, 0xFF6B1406);
+        context.fill(knobX - 2, y - 2, knobX + 3, y + h + 2, FireTheme.accentBright());
+        context.drawBorder(knobX - 2, y - 2, 5, h + 4, FireTheme.accentDeep());
     }
 
     private void drawEnabledTogglePill(
@@ -1928,7 +2172,7 @@ public final class FireClientScreen extends Screen {
         FireTheme.drawInfernalButton(context, x, y, w, h, hovered ? 1.0f : 0.0f, enabled, false, false);
 
         String label = this.textRenderer.trimToWidth(lang.tr(enabled ? "fireclient.ui.on" : "fireclient.ui.off"), Math.max(20, w - 6));
-        int textColor = enabled ? 0xFFFFFFFF : FireTheme.textSecondary();
+        int textColor = enabled ? FireTheme.textOnAccent() : FireTheme.textSecondary();
         context.drawCenteredTextWithShadow(this.textRenderer, label, x + w / 2, y + (h - this.textRenderer.fontHeight) / 2 + 1, textColor);
     }
 
@@ -1948,7 +2192,7 @@ public final class FireClientScreen extends Screen {
         FireTheme.drawInfernalButton(context, x, y, w, h, hovered ? 1.0f : 0.0f, highlighted, false, false);
 
         String trimmed = this.textRenderer.trimToWidth(text, Math.max(16, w - 8));
-        int textColor = highlighted ? 0xFFFFFFFF : FireTheme.textPrimary();
+        int textColor = highlighted ? FireTheme.textOnAccent() : FireTheme.textPrimary();
         context.drawCenteredTextWithShadow(this.textRenderer, trimmed, x + w / 2, y + (h - this.textRenderer.fontHeight) / 2 + 1, textColor);
     }
 
@@ -2016,6 +2260,25 @@ public final class FireClientScreen extends Screen {
                 return true;
             }
         }
+        if (focusedThemeHexTarget != 0 && !isListeningForKeybind() && activeTab == NavTab.THEME) {
+            boolean allowedHex = (chr >= '0' && chr <= '9')
+                    || (chr >= 'a' && chr <= 'f')
+                    || (chr >= 'A' && chr <= 'F')
+                    || chr == '#';
+            if (allowedHex) {
+                String current = focusedThemeHexTarget == 1 ? themeAccentHexInput : themeBgHexInput;
+                if (current.length() < 7) {
+                    String updated = current + Character.toUpperCase(chr);
+                    if (focusedThemeHexTarget == 1) {
+                        themeAccentHexInput = updated;
+                    } else {
+                        themeBgHexInput = updated;
+                    }
+                    applyThemeHexInput(focusedThemeHexTarget, false);
+                }
+                return true;
+            }
+        }
         return super.charTyped(chr, modifiers);
     }
 
@@ -2033,6 +2296,42 @@ public final class FireClientScreen extends Screen {
                 assignListenedKeybind(Keybind.none());
             } else {
                 assignListenedKeybind(Keybind.ofKey(keyCode));
+            }
+            return true;
+        }
+        if (focusedThemeHexTarget != 0 && activeTab == NavTab.THEME) {
+            boolean ctrlDown = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0 || (modifiers & GLFW.GLFW_MOD_SUPER) != 0;
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+                String cur = focusedThemeHexTarget == 1 ? themeAccentHexInput : themeBgHexInput;
+                String next = ctrlDown ? "" : (cur.isEmpty() ? "" : cur.substring(0, cur.length() - 1));
+                if (focusedThemeHexTarget == 1) {
+                    themeAccentHexInput = next;
+                } else {
+                    themeBgHexInput = next;
+                }
+                applyThemeHexInput(focusedThemeHexTarget, false);
+                return true;
+            }
+            if (ctrlDown && keyCode == GLFW.GLFW_KEY_V && this.client != null && this.client.keyboard != null) {
+                String clip = this.client.keyboard.getClipboard();
+                if (clip != null) {
+                    String cleaned = clip.trim().toUpperCase(Locale.ROOT);
+                    if (cleaned.length() > 7) {
+                        cleaned = cleaned.substring(0, 7);
+                    }
+                    if (focusedThemeHexTarget == 1) {
+                        themeAccentHexInput = cleaned;
+                    } else {
+                        themeBgHexInput = cleaned;
+                    }
+                    applyThemeHexInput(focusedThemeHexTarget, true);
+                }
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                applyThemeHexInput(focusedThemeHexTarget, true);
+                focusedThemeHexTarget = 0;
+                return true;
             }
             return true;
         }
@@ -2082,7 +2381,7 @@ public final class FireClientScreen extends Screen {
                 return true;
             }
         }
-        if (!searchFocused && !profileInputFocused && focusedStringSetting == null && lastMaxScroll > 0) {
+        if (!searchFocused && !profileInputFocused && focusedStringSetting == null && focusedThemeHexTarget == 0 && lastMaxScroll > 0) {
             if (keyCode == GLFW.GLFW_KEY_DOWN) {
                 scrollOffset = Math.min(lastMaxScroll, scrollOffset + 28.0);
                 return true;
@@ -2137,16 +2436,18 @@ public final class FireClientScreen extends Screen {
             return true;
         }
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            if (focusedThemeHexTarget != 0) {
+                applyThemeHexInput(focusedThemeHexTarget, true);
+            }
             searchFocused = false;
             profileInputFocused = false;
             focusedStringSetting = null;
+            focusedThemeHexTarget = 0;
 
             if (lastMaxScroll > 0 && scrollbarTrackH > 0
                     && isInside(mouseX, mouseY, scrollbarHitX, scrollbarTrackY, scrollbarHitW, scrollbarTrackH)) {
+                clearDragState();
                 draggingScrollbar = true;
-                draggingNumberSetting = null;
-                draggingColorSetting = null;
-                draggingThemeOpacity = false;
                 if (mouseY >= scrollbarThumbY && mouseY <= scrollbarThumbY + scrollbarThumbH) {
                     scrollbarGrabOffsetY = mouseY - scrollbarThumbY;
                 } else {
@@ -2179,11 +2480,19 @@ public final class FireClientScreen extends Screen {
                 return true;
             }
             if (draggingThemeOpacity) {
-                FireClient fc = FireClient.getInstance();
-                if (fc != null && fc.getThemeManager() != null) {
-                    double n = Math.max(0.0, Math.min(1.0, (mouseX - draggingSliderX) / (double) draggingSliderW));
-                    fc.getThemeManager().setPanelOpacity((float) (0.40 + n * 0.60));
-                }
+                double n = Math.max(0.0, Math.min(1.0, (mouseX - draggingSliderX) / (double) draggingSliderW));
+                ThemeManager.get().setPanelOpacitySilent((float) (ThemeManager.MIN_PANEL_OPACITY
+                        + n * (ThemeManager.MAX_PANEL_OPACITY - ThemeManager.MIN_PANEL_OPACITY)));
+                return true;
+            }
+            if (draggingThemeChromaSpeed) {
+                double n = Math.max(0.0, Math.min(1.0, (mouseX - draggingSliderX) / (double) draggingSliderW));
+                ThemeManager.get().setChromaSpeedSilent((float) (ThemeManager.MIN_CHROMA_SPEED
+                        + n * (ThemeManager.MAX_CHROMA_SPEED - ThemeManager.MIN_CHROMA_SPEED)));
+                return true;
+            }
+            if (draggingThemeRgbTarget != 0) {
+                applyThemeRgbDrag(mouseX);
                 return true;
             }
             if (draggingBgDim) {
@@ -2209,12 +2518,14 @@ public final class FireClientScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        draggingScrollbar = false;
-        draggingThemeOpacity = false;
-        draggingBgDim = false;
-        draggingNumberSetting = null;
-        draggingColorSetting = null;
-        draggingColorChannel = -1;
+        boolean saveThemeAfterDrag = draggingThemeOpacity || draggingThemeChromaSpeed || draggingThemeRgbTarget != 0;
+        clearDragState();
+        if (saveThemeAfterDrag) {
+            FireClient fc = FireClient.getInstance();
+            if (fc != null) {
+                fc.saveConfig();
+            }
+        }
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
@@ -2227,6 +2538,58 @@ public final class FireClientScreen extends Screen {
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    private void applyThemeHexInput(int targetId, boolean persist) {
+        ThemeManager tm = ThemeManager.get();
+        String raw = targetId == 1 ? themeAccentHexInput : themeBgHexInput;
+        int parsed = ThemeManager.parseHexRgb(raw);
+        if (parsed < 0) {
+            return;
+        }
+        tm.setPresetSilent(ThemeManager.ThemePreset.CUSTOM);
+        if (targetId == 1) {
+            if (persist) {
+                tm.setCustomAccentRgb(parsed);
+            } else {
+                tm.setCustomAccentRgbSilent(parsed);
+            }
+        } else if (targetId == 2) {
+            if (persist) {
+                tm.setCustomBgRgb(parsed);
+            } else {
+                tm.setCustomBgRgbSilent(parsed);
+            }
+        }
+    }
+
+    private void applyThemeRgbDrag(double mouseX) {
+        if (draggingThemeRgbTarget == 0 || draggingThemeRgbChannel < 0) {
+            return;
+        }
+        ThemeManager tm = ThemeManager.get();
+        double norm = Math.max(0.0, Math.min(1.0, (mouseX - draggingSliderX) / (double) draggingSliderW));
+        int val = (int) Math.round(norm * 255.0);
+        int base = draggingThemeRgbTarget == 1 ? tm.getCustomAccentRgb() : tm.getCustomBgRgb();
+        int r = (base >> 16) & 0xFF;
+        int g = (base >> 8) & 0xFF;
+        int b = base & 0xFF;
+        switch (draggingThemeRgbChannel) {
+            case 0 -> r = val;
+            case 1 -> g = val;
+            case 2 -> b = val;
+            default -> {
+            }
+        }
+        int updated = (r << 16) | (g << 8) | b;
+        tm.setPresetSilent(ThemeManager.ThemePreset.CUSTOM);
+        if (draggingThemeRgbTarget == 1) {
+            tm.setCustomAccentRgbSilent(updated);
+            themeAccentHexInput = ThemeManager.formatHexRgb(updated);
+        } else {
+            tm.setCustomBgRgbSilent(updated);
+            themeBgHexInput = ThemeManager.formatHexRgb(updated);
+        }
     }
 
     private void applyColorDrag(double mouseX) {

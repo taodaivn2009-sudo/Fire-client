@@ -92,6 +92,6 @@ public final class ToggleSprintModule extends HudModule {
         }
         String label = getDisplayLabel(client, editing);
         int textY = (h - client.textRenderer.fontHeight) / 2 + 1;
-        context.drawTextWithShadow(client.textRenderer, label, 7, textY, textColor.getArgb());
+        context.drawTextWithShadow(client.textRenderer, label, 7, textY, resolveHudTextColor(textColor));
     }
 }

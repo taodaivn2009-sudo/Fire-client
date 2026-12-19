@@ -64,6 +64,6 @@ public final class FpsModule extends HudModule {
         }
         String label = getLabel(client, editing);
         int textY = (h - client.textRenderer.fontHeight) / 2 + 1;
-        context.drawCenteredTextWithShadow(client.textRenderer, label, w / 2, textY, textColor.getArgb());
+        context.drawCenteredTextWithShadow(client.textRenderer, label, w / 2, textY, resolveHudTextColor(textColor));
     }
 }

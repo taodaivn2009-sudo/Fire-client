@@ -159,6 +159,20 @@ public abstract class HudModule extends Module {
     }
 
     /**
+     * Resolves a HUD text color taking {@code ThemeManager.isSyncHudAccent()} into account.
+     */
+    protected final int resolveHudTextColor(com.fireclient.setting.ColorSetting setting) {
+        return com.fireclient.ui.FireTheme.resolveHudTextColor(setting != null ? setting.getArgb() : 0xFFFFFFFF);
+    }
+
+    /**
+     * Resolves an explicit ARGB HUD text color taking {@code ThemeManager.isSyncHudAccent()} into account.
+     */
+    protected final int resolveHudTextColor(int configuredArgb) {
+        return com.fireclient.ui.FireTheme.resolveHudTextColor(configuredArgb);
+    }
+
+    /**
      * Renders HUD content at local origin (0, 0) using unscaled base dimensions.
      */
     protected abstract void renderContent(DrawContext context, MinecraftClient client, boolean editing);

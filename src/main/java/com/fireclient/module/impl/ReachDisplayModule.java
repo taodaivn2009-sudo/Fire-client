@@ -153,7 +153,7 @@ public final class ReachDisplayModule extends HudModule {
         double shownReach = editing && !active ? 2.84 : (active ? lastReachBlocks : 0.0);
         String label = formatLabel(shownReach);
         int textY = (h - client.textRenderer.fontHeight) / 2 + 1;
-        int col = (active || editing) ? textColor.getArgb() : FireTheme.textMuted();
+        int col = (active || editing) ? resolveHudTextColor(textColor) : FireTheme.textMuted();
         context.drawCenteredTextWithShadow(client.textRenderer, label, w / 2, textY, col);
     }
 }

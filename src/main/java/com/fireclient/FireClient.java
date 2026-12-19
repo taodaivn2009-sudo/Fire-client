@@ -17,7 +17,7 @@ import com.fireclient.module.impl.ReachDisplayModule;
 import com.fireclient.module.impl.WaypointsModule;
 import com.fireclient.module.impl.ZoomModule;
 import com.fireclient.profile.ProfileManager;
-import com.fireclient.theme.ThemeManager;
+import com.fireclient.ui.theme.ThemeManager;
 import com.fireclient.ui.BackgroundManager;
 import com.fireclient.ui.FireClientScreen;
 import com.fireclient.ui.FireHudEditorScreen;
@@ -99,7 +99,7 @@ public final class FireClient implements ClientModInitializer {
         instance = this;
         this.languageManager = new LanguageManager();
         this.eventManager = new EventManager();
-        this.themeManager = new ThemeManager();
+        this.themeManager = ThemeManager.get();
         this.backgroundManager = new BackgroundManager();
         this.moduleManager = new ModuleManager();
         this.configManager = new ConfigManager();

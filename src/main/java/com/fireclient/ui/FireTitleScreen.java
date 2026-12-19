@@ -303,11 +303,11 @@ public final class FireTitleScreen extends Screen {
             // Quiet bottom watermark & copyright
             int footerY = this.height - 12;
             String watermark = lang.tr("fireclient.watermark");
-            context.drawTextWithShadow(this.textRenderer, watermark, 8, footerY, FireTheme.TEXT_MUTED);
+            context.drawTextWithShadow(this.textRenderer, watermark, 8, footerY, FireTheme.textMuted());
             String copyright = lang.tr("fireclient.copyright");
             int copyrightW = this.textRenderer.getWidth(copyright);
             if (8 + this.textRenderer.getWidth(watermark) + 12 < this.width - copyrightW - 8) {
-                context.drawTextWithShadow(this.textRenderer, copyright, this.width - copyrightW - 8, footerY, FireTheme.TEXT_MUTED);
+                context.drawTextWithShadow(this.textRenderer, copyright, this.width - copyrightW - 8, footerY, FireTheme.textMuted());
             }
         } finally {
             this.backgroundRenderedThisFrame = false;
@@ -323,7 +323,7 @@ public final class FireTitleScreen extends Screen {
         int innerW = Math.max(80, w - pad * 2);
 
         boolean checking = LicenseManager.getStatus() == LicenseManager.Status.CHECKING;
-        int accentCol = checking ? FireTheme.FLAME_GOLD : FireTheme.FLAME_BRIGHT;
+        int statusCol = checking ? FireTheme.statusWarning() : FireTheme.statusError();
 
         FireTheme.drawChamferedPanel(
                 context,
@@ -331,32 +331,32 @@ public final class FireTitleScreen extends Screen {
                 y,
                 w,
                 h,
-                0xEE1A0808,
-                0xEE0E0404,
-                checking ? 0xFFD98A1A : FireTheme.FLAME_BRIGHT,
-                FireTheme.FLAME_GOLD,
+                FireTheme.bgPanel(),
+                FireTheme.darken(FireTheme.bgPanel(), 0.84f),
+                statusCol,
+                FireTheme.accentBright(),
                 3
         );
 
         int curY = y + 7;
         String title = this.textRenderer.trimToWidth(lang.tr("fireclient.license.locked_title"), innerW);
-        context.drawTextWithShadow(this.textRenderer, title, x + pad, curY, accentCol);
+        context.drawTextWithShadow(this.textRenderer, title, x + pad, curY, statusCol);
         curY += 12;
 
         String reasonText = lang.tr(LicenseManager.getReasonTranslationKey());
         List<OrderedText> lines = this.textRenderer.wrapLines(Text.literal(reasonText), innerW);
         int maxLines = lockCardCompact ? 1 : 2;
         for (int i = 0; i < Math.min(maxLines, lines.size()); i++) {
-            context.drawTextWithShadow(this.textRenderer, lines.get(i), x + pad, curY, FireTheme.TEXT_SECONDARY);
+            context.drawTextWithShadow(this.textRenderer, lines.get(i), x + pad, curY, FireTheme.textSecondary());
             curY += 10;
         }
 
         int uuidBoxY = (copyUuidButton != null ? copyUuidButton.getY() : (y + h - 26)) - 20;
         int uuidBoxH = 15;
-        FireTheme.drawPanel(context, x + pad, uuidBoxY, innerW, uuidBoxH, 0xEE120505, FireTheme.BORDER);
+        FireTheme.drawPanel(context, x + pad, uuidBoxY, innerW, uuidBoxH, FireTheme.bgInput(), FireTheme.border());
         String uuidDisplay = lang.tr("fireclient.license.uuid_inline", LicenseManager.getDisplayUuid());
         String trimmedUuid = this.textRenderer.trimToWidth(uuidDisplay, innerW - 8);
-        context.drawTextWithShadow(this.textRenderer, trimmedUuid, x + pad + 4, uuidBoxY + 4, FireTheme.TEXT_PRIMARY);
+        context.drawTextWithShadow(this.textRenderer, trimmedUuid, x + pad + 4, uuidBoxY + 4, FireTheme.textPrimary());
     }
 
     private void renderTopRightBar(DrawContext context, int mouseX, int mouseY, FireClient fc, LanguageManager lang) {
@@ -371,7 +371,7 @@ public final class FireTitleScreen extends Screen {
         boolean optHover = inside(mouseX, mouseY, optX, barY, boxH, boxH);
         FireTheme.drawInfernalButton(context, optX, barY, boxH, boxH, optHover ? 1.0f : 0.0f, false, false, false);
         FireTheme.drawGearIcon(context, optX + boxH / 2, barY + boxH / 2,
-                optHover ? 0xFFFFFFFF : FireTheme.TEXT_SECONDARY);
+                optHover ? FireTheme.textPrimary() : FireTheme.textSecondary());
         topBarZones.add(new QuickZone(optX, barY, boxH, boxH, () -> {
             if (this.client != null) {
                 this.client.setScreen(new OptionsScreen(this, this.client.options));
@@ -384,19 +384,19 @@ public final class FireTitleScreen extends Screen {
         int langX = optX - gap - langW;
         boolean langHover = inside(mouseX, mouseY, langX, barY, langW, boxH);
         FireTheme.drawInfernalButton(context, langX, barY, langW, boxH, langHover ? 1.0f : 0.0f, false, false, false);
-        context.drawCenteredTextWithShadow(this.textRenderer, langLabel, langX + langW / 2, textY, FireTheme.TEXT_PRIMARY);
+        context.drawCenteredTextWithShadow(this.textRenderer, langLabel, langX + langW / 2, textY, FireTheme.textPrimary());
         topBarZones.add(new QuickZone(langX, barY, langW, boxH, () -> {
             fc.getLanguageManager().cycleMode();
             fc.saveConfig();
             refreshButtonLabels();
         }));
 
-        // 3. Background selector quick button
+        // 3. Appearance (Theme & Background) quick button
         int bgX = langX - gap - boxH;
         boolean bgHover = inside(mouseX, mouseY, bgX, barY, boxH, boxH);
         FireTheme.drawInfernalButton(context, bgX, barY, boxH, boxH, bgHover ? 1.0f : 0.0f, false, false, false);
-        FireTheme.drawBackgroundIcon(context, bgX + boxH / 2, barY + boxH / 2,
-                bgHover ? 0xFFFFFFFF : FireTheme.TEXT_PRIMARY);
+        FireTheme.drawPaletteIcon(context, bgX + boxH / 2, barY + boxH / 2,
+                bgHover ? FireTheme.accentBright() : FireTheme.textPrimary());
         topBarZones.add(new QuickZone(bgX, barY, boxH, boxH, () -> {
             if (this.client != null) {
                 this.client.setScreen(new FireClientScreen(this, FireClientScreen.NavTab.THEME, null));
@@ -407,7 +407,8 @@ public final class FireTitleScreen extends Screen {
         int modX = bgX - gap - boxH;
         boolean modHover = inside(mouseX, mouseY, modX, barY, boxH, boxH);
         FireTheme.drawInfernalButton(context, modX, barY, boxH, boxH, modHover ? 1.0f : 0.0f, modHover, false, false);
-        FireTheme.drawGridIcon(context, modX + boxH / 2, barY + boxH / 2, FireTheme.TEXT_PRIMARY);
+        FireTheme.drawGridIcon(context, modX + boxH / 2, barY + boxH / 2,
+                modHover ? FireTheme.textOnAccent() : FireTheme.textPrimary());
         topBarZones.add(new QuickZone(modX, barY, boxH, boxH, () -> {
             if (this.client != null) {
                 this.client.setScreen(new FireClientScreen(this));
@@ -420,9 +421,9 @@ public final class FireTitleScreen extends Screen {
             int profileW = this.textRenderer.getWidth(username) + 24;
             int profileX = modX - gap - profileW;
             if (profileX > 8) {
-                FireTheme.drawPanel(context, profileX, barY, profileW, boxH, FireTheme.BG_CONTROL, FireTheme.BORDER);
+                FireTheme.drawPanel(context, profileX, barY, profileW, boxH, FireTheme.bgControl(), FireTheme.border());
                 FireTheme.drawPlayerBadgeIcon(context, profileX + 4, barY + (boxH - 12) / 2, 12);
-                context.drawTextWithShadow(this.textRenderer, username, profileX + 20, textY, FireTheme.TEXT_PRIMARY);
+                context.drawTextWithShadow(this.textRenderer, username, profileX + 20, textY, FireTheme.textPrimary());
             }
         }
     }

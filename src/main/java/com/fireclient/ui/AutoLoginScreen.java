@@ -130,12 +130,7 @@ public final class AutoLoginScreen extends Screen {
                     return;
                 }
             }
-            if (FireTheme.isDark()) {
-                context.fillGradient(0, 0, this.width, this.height, 0xFF0C0204, 0xFF210706);
-                context.fillGradient(0, this.height / 2, this.width, this.height, 0x00FF4D08, 0x36FF4D08);
-            } else {
-                context.fillGradient(0, 0, this.width, this.height, 0xFFF5ECE4, 0xFFEBDDD2);
-            }
+            FireTheme.drawMenuBackdrop(context, this.width, this.height);
             return;
         }
         context.fill(0, 0, this.width, this.height, FireTheme.bgBackdrop());
@@ -156,7 +151,7 @@ public final class AutoLoginScreen extends Screen {
             FireClient fc = FireClient.getInstance();
             LanguageManager lang = fc.getLanguageManager();
 
-            // Main Infernal Obsidian Modal Container
+            // Main Themed Modal Container
             FireTheme.drawChamferedPanel(
                     context,
                     modalX,
@@ -164,9 +159,9 @@ public final class AutoLoginScreen extends Screen {
                     modalW,
                     modalH,
                     FireTheme.bgPanel(),
-                    FireTheme.darken(FireTheme.bgPanel(), 0.78f),
+                    FireTheme.darken(FireTheme.bgPanel(), 0.84f),
                     FireTheme.borderHover(),
-                    FireTheme.FLAME_GOLD,
+                    FireTheme.accentBright(),
                     4
             );
 
@@ -194,7 +189,7 @@ public final class AutoLoginScreen extends Screen {
                     lang.tr("fireclient.autologin.back"),
                     doneX + doneW / 2,
                     doneY + 5,
-                    0xFFFFFFFF
+                    FireTheme.textOnAccent()
             );
             addZone(doneX, doneY, doneW, 18, false, this::close);
 
@@ -217,7 +212,7 @@ public final class AutoLoginScreen extends Screen {
                         this.textRenderer.trimToWidth(lang.tr("fireclient.autologin.list_heading"), halfW - 6),
                         contentX + halfW / 2,
                         contentY + 5,
-                        0xFFFFFFFF
+                        !mobileShowForm ? FireTheme.textOnAccent() : FireTheme.textPrimary()
                 );
                 addZone(contentX, contentY, halfW, tabH, false, () -> {
                     mobileShowForm = false;
@@ -236,7 +231,7 @@ public final class AutoLoginScreen extends Screen {
                         this.textRenderer.trimToWidth(formTabLabel, formTabW - 6),
                         formTabX + formTabW / 2,
                         contentY + 5,
-                        0xFFFFFFFF
+                        mobileShowForm ? FireTheme.textOnAccent() : FireTheme.textPrimary()
                 );
                 addZone(formTabX, contentY, formTabW, tabH, false, () -> mobileShowForm = true);
 
@@ -293,7 +288,7 @@ public final class AutoLoginScreen extends Screen {
         int headerY = y + 7;
         List<AutoLoginStorage.AutoLoginEntry> allEntries = module.getStorage().getAllEntries();
         String heading = lang.tr("fireclient.autologin.list_count", allEntries.size());
-        context.drawTextWithShadow(this.textRenderer, heading, x + pad, headerY, FireTheme.FLAME_GOLD);
+        context.drawTextWithShadow(this.textRenderer, heading, x + pad, headerY, FireTheme.accentBright());
 
         // Quick "+ Add" button in header when currently editing an existing row
         if (editingKey != null) {
@@ -350,7 +345,7 @@ public final class AutoLoginScreen extends Screen {
                 boolean isSelected = entry.getKey().equals(editingKey);
                 boolean rowHov = inViewport && isInside(mouseX, mouseY, listAreaX + 2, curY, rowW, rowH);
                 int rowBg = isSelected ? FireTheme.bgCardHover() : (rowHov ? FireTheme.bgControlHover() : FireTheme.bgControl());
-                int rowBorder = isSelected ? FireTheme.FLAME_GOLD : (rowHov ? FireTheme.borderHover() : FireTheme.borderSubtle());
+                int rowBorder = isSelected ? FireTheme.accentBright() : (rowHov ? FireTheme.borderHover() : FireTheme.borderSubtle());
 
                 FireTheme.drawPanel(context, listAreaX + 2, curY, rowW, rowH, rowBg, rowBorder);
 
@@ -398,16 +393,16 @@ public final class AutoLoginScreen extends Screen {
                 // Auto-send toggle pill
                 boolean autoHov = inViewport && isInside(mouseX, mouseY, autoX, btnY, autoW, btnH);
                 int autoBg = entry.isAutoSend()
-                        ? (autoHov ? FireTheme.ENABLED_HOVER : FireTheme.ENABLED_BG)
-                        : (autoHov ? FireTheme.DISABLED_HOVER : FireTheme.DISABLED_BG);
+                        ? (autoHov ? FireTheme.accentHover() : FireTheme.accent())
+                        : (autoHov ? FireTheme.disabledHover() : FireTheme.disabledBg());
                 FireTheme.drawPanel(context, autoX, btnY, autoW, btnH, autoBg,
-                        entry.isAutoSend() ? FireTheme.ENABLED_BORDER : FireTheme.borderSubtle());
+                        entry.isAutoSend() ? FireTheme.accentBright() : FireTheme.borderSubtle());
                 context.drawCenteredTextWithShadow(
                         this.textRenderer,
                         this.textRenderer.trimToWidth(autoText, Math.max(16, autoW - 4)),
                         autoX + autoW / 2,
                         btnY + 3,
-                        entry.isAutoSend() ? 0xFFFFFFFF : FireTheme.textSecondary()
+                        entry.isAutoSend() ? FireTheme.textOnAccent() : FireTheme.textSecondary()
                 );
                 addZone(autoX, btnY, autoW, btnH, true, () -> module.getStorage().toggleAutoSend(entryKey));
 
@@ -428,14 +423,14 @@ public final class AutoLoginScreen extends Screen {
                 // Delete button
                 boolean delHov = inViewport && isInside(mouseX, mouseY, delX, btnY, delW, btnH);
                 FireTheme.drawPanel(context, delX, btnY, delW, btnH,
-                        delHov ? FireTheme.CRIMSON : 0xCC4A1412,
-                        delHov ? FireTheme.CRIMSON_BRIGHT : FireTheme.CRIMSON_DARK);
+                        delHov ? FireTheme.statusError() : FireTheme.withAlpha(FireTheme.statusError(), 0x55),
+                        FireTheme.statusError());
                 context.drawCenteredTextWithShadow(
                         this.textRenderer,
                         delText,
                         delX + delW / 2,
                         btnY + 3,
-                        0xFFFFFFFF
+                        delHov ? 0xFFFFFFFF : FireTheme.textPrimary()
                 );
                 addZone(delX, btnY, delW, btnH, true, () -> {
                     module.getStorage().removeEntry(entryKey);
@@ -473,7 +468,7 @@ public final class AutoLoginScreen extends Screen {
             this.scrollbarHitW = barW + 8;
 
             boolean hovThumb = isInside(mouseX, mouseY, scrollbarHitX, scrollbarThumbY, scrollbarHitW, scrollbarThumbH);
-            context.fill(barX, scrollbarTrackY, barX + barW, scrollbarTrackY + scrollbarTrackH, 0x66220B09);
+            context.fill(barX, scrollbarTrackY, barX + barW, scrollbarTrackY + scrollbarTrackH, FireTheme.withAlpha(FireTheme.borderSubtle(), 0x88));
             context.fill(barX, scrollbarThumbY, barX + barW, scrollbarThumbY + scrollbarThumbH,
                     (hovThumb || draggingScrollbar) ? FireTheme.accentBright() : FireTheme.accent());
         } else {
@@ -503,7 +498,7 @@ public final class AutoLoginScreen extends Screen {
         String formTitle = editingKey != null
                 ? lang.tr("fireclient.autologin.form_edit")
                 : lang.tr("fireclient.autologin.form_add");
-        context.drawTextWithShadow(this.textRenderer, formTitle, innerX, curY, FireTheme.FLAME_GOLD);
+        context.drawTextWithShadow(this.textRenderer, formTitle, innerX, curY, FireTheme.accentBright());
         curY += 15;
         context.fill(x + 6, curY - 3, x + w - 6, curY - 2, FireTheme.borderSubtle());
         curY += 3;
@@ -528,7 +523,7 @@ public final class AutoLoginScreen extends Screen {
                     this.textRenderer.trimToWidth(useCur, useW - 4),
                     useX + useW / 2,
                     curY,
-                    FireTheme.FLAME_GOLD
+                    FireTheme.accentBright()
             );
             addZone(useX, curY - 2, useW, 12, false, () -> {
                 ipInput = currentIp;
@@ -548,7 +543,7 @@ public final class AutoLoginScreen extends Screen {
         context.drawTextWithShadow(this.textRenderer, lang.tr("fireclient.autologin.field_command"), innerX, curY, FireTheme.textSecondary());
         int prevW = this.textRenderer.getWidth(cmdPreview);
         if (prevW + 10 < innerW) {
-            context.drawTextWithShadow(this.textRenderer, cmdPreview, innerX + innerW - prevW, curY, FireTheme.FLAME_GOLD);
+            context.drawTextWithShadow(this.textRenderer, cmdPreview, innerX + innerW - prevW, curY, FireTheme.accentBright());
         }
         curY += 11;
         drawInputField(
@@ -579,7 +574,7 @@ public final class AutoLoginScreen extends Screen {
                 this.textRenderer.trimToWidth(autoLabel, innerW - 8),
                 innerX + innerW / 2,
                 curY + (toggleRowH - this.textRenderer.fontHeight) / 2 + 1,
-                0xFFFFFFFF
+                autoSendInput ? FireTheme.textOnAccent() : FireTheme.textPrimary()
         );
         addZone(innerX, curY, innerW, toggleRowH, false, () -> autoSendInput = !autoSendInput);
         curY += toggleRowH + fieldGap;
@@ -598,7 +593,7 @@ public final class AutoLoginScreen extends Screen {
                 this.textRenderer.trimToWidth(saveLabel, saveW - 6),
                 innerX + saveW / 2,
                 curY + (actionH - this.textRenderer.fontHeight) / 2 + 1,
-                0xFFFFFFFF
+                FireTheme.textOnAccent()
         );
         addZone(innerX, curY, saveW, actionH, false, this::saveCurrentForm);
 
@@ -610,7 +605,7 @@ public final class AutoLoginScreen extends Screen {
                 this.textRenderer.trimToWidth(cancelLabel, cancelW - 6),
                 cancelX + cancelW / 2,
                 curY + (actionH - this.textRenderer.fontHeight) / 2 + 1,
-                0xFFFFFFFF
+                FireTheme.textPrimary()
         );
         addZone(cancelX, curY, cancelW, actionH, false, () -> {
             prefillNewForm();
@@ -622,7 +617,7 @@ public final class AutoLoginScreen extends Screen {
         // Inline status/error feedback
         if (feedbackKey != null && System.currentTimeMillis() < feedbackUntilMs && curY + 10 <= y + h - 4) {
             String fb = this.textRenderer.trimToWidth(lang.tr(feedbackKey), innerW);
-            int col = feedbackIsError ? 0xFFFF6B6B : FireTheme.FLAME_GOLD;
+            int col = feedbackIsError ? FireTheme.statusError() : FireTheme.statusSuccess();
             context.drawCenteredTextWithShadow(this.textRenderer, fb, innerX + innerW / 2, curY, col);
         }
     }
@@ -642,7 +637,7 @@ public final class AutoLoginScreen extends Screen {
             FocusField field
     ) {
         boolean hov = isInside(mouseX, mouseY, x, y, w, h);
-        int border = focused ? FireTheme.FLAME_GOLD : (hov ? FireTheme.borderHover() : FireTheme.border());
+        int border = focused ? FireTheme.accentBright() : (hov ? FireTheme.borderHover() : FireTheme.border());
         FireTheme.drawPanel(context, x, y, w, h, FireTheme.bgInput(), border);
 
         String shown;

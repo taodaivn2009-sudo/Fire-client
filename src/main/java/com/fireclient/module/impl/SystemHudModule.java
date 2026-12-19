@@ -250,7 +250,7 @@ public final class SystemHudModule extends HudModule {
             FireTheme.drawPanel(context, 0, 0, w, h, FireTheme.hudBg(), FireTheme.hudBorder());
         }
 
-        int col = textColor.getArgb();
+        int col = resolveHudTextColor(textColor);
         int y = 5;
         for (String line : lines) {
             context.drawTextWithShadow(client.textRenderer, line, 7, y, col);

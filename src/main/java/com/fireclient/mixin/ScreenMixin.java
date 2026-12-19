@@ -103,10 +103,12 @@ public abstract class ScreenMixin {
             }
             if (!renderedCustom) {
                 FIRECLIENT_SHARED_EMBER_BG.render(context, this.width, this.height);
-                context.fill(0, 0, this.width, this.height, 0x480A0203);
+                context.fill(0, 0, this.width, this.height, FireTheme.withAlpha(FireTheme.bgPanel(), 0x48));
             }
-            FireTheme.drawHorizontalGradient(context, 0, 0, this.width, 2, 0xAAFF4500, 0xAAFFB830);
-            FireTheme.drawHorizontalGradient(context, 0, this.height - 2, this.width, 2, 0xAAFFB830, 0xAAFF4500);
+            FireTheme.drawHorizontalGradient(context, 0, 0, this.width, 2,
+                    FireTheme.withAlpha(FireTheme.accent(), 0xAA), FireTheme.withAlpha(FireTheme.accentBright(), 0xAA));
+            FireTheme.drawHorizontalGradient(context, 0, this.height - 2, this.width, 2,
+                    FireTheme.withAlpha(FireTheme.accentBright(), 0xAA), FireTheme.withAlpha(FireTheme.accent(), 0xAA));
         } else {
             MenuBlurModule menuBlur = fireclient$getMenuBlur();
             if (menuBlur != null) {
@@ -115,9 +117,12 @@ public abstract class ScreenMixin {
                 }
                 context.fillGradient(0, 0, this.width, this.height, menuBlur.getOverlayTopArgb(), menuBlur.getOverlayBottomArgb());
             } else {
-                // In-world Options / Pause menu translucent volcanic obsidian veil
-                context.fillGradient(0, 0, this.width, this.height, 0xA6100405, 0xBC1C0706);
-                context.fillGradient(0, this.height / 2, this.width, this.height, 0x00FF4D08, 0x26FF4D08);
+                // In-world Options / Pause menu translucent themed veil
+                int veilTop = FireTheme.withAlpha(FireTheme.bgPanel(), 0xA6);
+                int veilBot = FireTheme.withAlpha(FireTheme.bgCard(), 0xBC);
+                context.fillGradient(0, 0, this.width, this.height, veilTop, veilBot);
+                context.fillGradient(0, this.height / 2, this.width, this.height,
+                        FireTheme.withAlpha(FireTheme.accent(), 0x00), FireTheme.withAlpha(FireTheme.accent(), 0x24));
             }
         }
         ci.cancel();

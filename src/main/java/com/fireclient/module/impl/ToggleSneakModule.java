@@ -160,6 +160,6 @@ public final class ToggleSneakModule extends HudModule {
             FireTheme.drawPanel(context, 0, 0, w, h, FireTheme.hudBg(), FireTheme.hudBorder());
         }
         int textY = (h - client.textRenderer.fontHeight) / 2 + 1;
-        context.drawCenteredTextWithShadow(client.textRenderer, label, w / 2, textY, textColor.getArgb());
+        context.drawCenteredTextWithShadow(client.textRenderer, label, w / 2, textY, resolveHudTextColor(textColor));
     }
 }

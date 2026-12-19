@@ -163,7 +163,7 @@ public final class CoordinatesModule extends HudModule {
         if (isShowBackground()) {
             FireTheme.drawPanel(context, 0, 0, w, h, FireTheme.hudBg(), FireTheme.hudBorder());
         }
-        int col = textColor.getArgb();
+        int col = resolveHudTextColor(textColor);
         for (int i = 0; i < lines.size(); i++) {
             context.drawTextWithShadow(client.textRenderer, lines.get(i), 7, 5 + i * 11, col);
         }

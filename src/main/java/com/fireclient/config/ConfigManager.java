@@ -13,7 +13,7 @@ import com.fireclient.setting.ModeSetting;
 import com.fireclient.setting.NumberSetting;
 import com.fireclient.setting.Setting;
 import com.fireclient.setting.StringSetting;
-import com.fireclient.theme.ThemeManager;
+import com.fireclient.ui.theme.ThemeManager;
 import com.fireclient.ui.BackgroundManager;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -112,14 +112,33 @@ public final class ConfigManager {
             if (root.has("theme") && root.get("theme").isJsonObject() && client.getThemeManager() != null) {
                 JsonObject themeObj = root.getAsJsonObject("theme");
                 ThemeManager tm = client.getThemeManager();
-                if (themeObj.has("mode") && themeObj.get("mode").isJsonPrimitive()) {
-                    tm.setModeSilent(ThemeManager.ThemeMode.fromId(themeObj.get("mode").getAsString()));
+                boolean hasPreset = themeObj.has("preset") && themeObj.get("preset").isJsonPrimitive();
+                if (hasPreset) {
+                    tm.setPresetSilent(ThemeManager.ThemePreset.fromId(themeObj.get("preset").getAsString()));
                 }
-                if (themeObj.has("accentRgb") && themeObj.get("accentRgb").isJsonPrimitive()) {
-                    tm.setAccentRgbSilent(themeObj.get("accentRgb").getAsInt());
+                if (themeObj.has("customAccentRgb") && themeObj.get("customAccentRgb").isJsonPrimitive()) {
+                    tm.setCustomAccentRgbSilent(themeObj.get("customAccentRgb").getAsInt());
+                } else if (!hasPreset && themeObj.has("accentRgb") && themeObj.get("accentRgb").isJsonPrimitive()) {
+                    int legacyAccent = themeObj.get("accentRgb").getAsInt() & 0xFFFFFF;
+                    tm.setCustomAccentRgbSilent(legacyAccent);
+                    if (legacyAccent != 0xE53935 && legacyAccent != 0xEF4444 && legacyAccent != 0xE63B0E) {
+                        tm.setPresetSilent(ThemeManager.ThemePreset.CUSTOM);
+                    }
+                }
+                if (themeObj.has("customBgRgb") && themeObj.get("customBgRgb").isJsonPrimitive()) {
+                    tm.setCustomBgRgbSilent(themeObj.get("customBgRgb").getAsInt());
+                }
+                if (themeObj.has("chromaAccent") && themeObj.get("chromaAccent").isJsonPrimitive()) {
+                    tm.setChromaAccentSilent(themeObj.get("chromaAccent").getAsBoolean());
+                }
+                if (themeObj.has("chromaSpeed") && themeObj.get("chromaSpeed").isJsonPrimitive()) {
+                    tm.setChromaSpeedSilent(themeObj.get("chromaSpeed").getAsFloat());
                 }
                 if (themeObj.has("panelOpacity") && themeObj.get("panelOpacity").isJsonPrimitive()) {
                     tm.setPanelOpacitySilent(themeObj.get("panelOpacity").getAsFloat());
+                }
+                if (themeObj.has("syncHudAccent") && themeObj.get("syncHudAccent").isJsonPrimitive()) {
+                    tm.setSyncHudAccentSilent(themeObj.get("syncHudAccent").getAsBoolean());
                 }
                 if (themeObj.has("cornerStyle") && themeObj.get("cornerStyle").isJsonPrimitive()) {
                     tm.setCornerStyleSilent(ThemeManager.CornerStyle.fromId(themeObj.get("cornerStyle").getAsString()));
@@ -238,9 +257,13 @@ public final class ConfigManager {
         if (client.getThemeManager() != null) {
             ThemeManager tm = client.getThemeManager();
             JsonObject themeObj = new JsonObject();
-            themeObj.addProperty("mode", tm.getMode().getId());
-            themeObj.addProperty("accentRgb", tm.getAccentRgb());
+            themeObj.addProperty("preset", tm.getPreset().getId());
+            themeObj.addProperty("customAccentRgb", tm.getCustomAccentRgb());
+            themeObj.addProperty("customBgRgb", tm.getCustomBgRgb());
+            themeObj.addProperty("chromaAccent", tm.isChromaAccent());
+            themeObj.addProperty("chromaSpeed", tm.getChromaSpeed());
             themeObj.addProperty("panelOpacity", tm.getPanelOpacity());
+            themeObj.addProperty("syncHudAccent", tm.isSyncHudAccent());
             themeObj.addProperty("cornerStyle", tm.getCornerStyle().getId());
             root.add("theme", themeObj);
         }

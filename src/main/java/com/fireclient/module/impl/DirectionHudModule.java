@@ -104,8 +104,8 @@ public final class DirectionHudModule extends HudModule {
         float halfInnerW = Math.max(16.0f, w * 0.5f - 6.0f);
         float pxPerDeg = (halfInnerW * 2.0f) / VISIBLE_ARC_DEGREES;
 
-        int accentArgb = accentColor.getArgb();
-        int baseTextArgb = textColor.getArgb();
+        int accentArgb = resolveHudTextColor(accentColor);
+        int baseTextArgb = resolveHudTextColor(textColor);
 
         // Subtle baseline & center marker caret
         context.fill(5, barH - 2, w - 5, barH - 1, applyAlpha(baseTextArgb, 0.22f));
